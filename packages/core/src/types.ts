@@ -1,5 +1,6 @@
 import type { IFileSystemAdapter } from '@petroglyph/fs';
 import type { IRenderer, RenderResult } from '@petroglyph/ssr';
+import type { ISearchEngine } from '@petroglyph/search';
 import type { ZodType } from 'zod';
 
 // ============================================
@@ -277,6 +278,8 @@ export interface CaveOptions {
   fileSystem: IFileSystemAdapter;
   /** Optional renderer for converting markdown to HTML */
   renderer?: IRenderer;
+  /** Optional search engine for full-text search */
+  searchEngine?: ISearchEngine;
   /**
    * Automatically refresh the note index when notes are created or deleted.
    * When false (default), you must call cave.refresh() manually after external changes.

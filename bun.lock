@@ -20,6 +20,7 @@
       "devDependencies": {
         "@petroglyph/core": "*",
         "@petroglyph/fs": "*",
+        "@petroglyph/search": "*",
         "@petroglyph/ssr": "*",
         "@types/node": "^22.13.10",
         "typescript": "latest",
@@ -30,6 +31,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@petroglyph/fs": "*",
+        "@petroglyph/search": "*",
         "@petroglyph/ssr": "*",
       },
       "devDependencies": {
@@ -68,6 +70,17 @@
         "@petroglyph/typescript-config": "*",
         "@petroglyph/vitest-config": "*",
         "@types/node": "^22.13.10",
+        "@vitest/coverage-istanbul": "^3.2.4",
+        "typescript": "latest",
+        "vitest": "^3.2.4",
+      },
+    },
+    "packages/search": {
+      "name": "@petroglyph/search",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@petroglyph/typescript-config": "*",
+        "@petroglyph/vitest-config": "*",
         "@vitest/coverage-istanbul": "^3.2.4",
         "typescript": "latest",
         "vitest": "^3.2.4",
@@ -277,6 +290,8 @@
     "@petroglyph/eslint-config": ["@petroglyph/eslint-config@workspace:packages/eslint-config"],
 
     "@petroglyph/fs": ["@petroglyph/fs@workspace:packages/fs"],
+
+    "@petroglyph/search": ["@petroglyph/search@workspace:packages/search"],
 
     "@petroglyph/ssr": ["@petroglyph/ssr@workspace:packages/ssr"],
 
@@ -1365,6 +1380,8 @@
     "@petroglyph/core/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@petroglyph/fs/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+
+    "@petroglyph/search/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@petroglyph/ssr/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

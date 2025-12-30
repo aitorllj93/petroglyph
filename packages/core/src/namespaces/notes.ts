@@ -1,5 +1,6 @@
 import type { IFileSystemAdapter, DirEntry } from '@petroglyph/fs';
 import type { IRenderer, RenderResult } from '@petroglyph/ssr';
+import type { ISearchEngine } from '@petroglyph/search';
 import type { ZodType } from 'zod';
 import type {
   Note,
@@ -43,7 +44,8 @@ export class NotesNamespace implements INotesNamespace {
   constructor(
     private readonly fs: IFileSystemAdapter,
     private readonly renderer?: IRenderer,
-    private readonly onNoteChange?: NoteChangeCallback
+    private readonly onNoteChange?: NoteChangeCallback,
+    private readonly searchEngine?: ISearchEngine
   ) {}
 
   /**
@@ -106,8 +108,36 @@ export class NotesNamespace implements INotesNamespace {
 
   /**
    * Search notes by term
+   *
+   * If a search engine is configured, uses BM25 ranking for better relevance.
+   * Otherwise, falls back to simple substring matching.
    */
   async search(term: string, options?: SearchOptions): Promise<Note[]> {
+    // Use search engine if available for better relevance ranking
+    if (this.searchEngine && !options?.filenameOnly) {
+      const results = this.searchEngine.search(term);
+
+      // Map search results back to notes
+      const notes: Note[] = [];
+      for (const result of results) {
+        try {
+          const note = await this.loadNote(result.id);
+          notes.push(note);
+        } catch {
+          // Skip notes that can't be loaded (may have been deleted)
+        }
+      }
+
+      // If filenameOnly is false (content search), we have results
+      // If caseSensitive option is provided, we need to post-filter
+      if (options?.caseSensitive) {
+        return notes.filter((note) => contentMatches(note.content, term, true));
+      }
+
+      return notes;
+    }
+
+    // Fallback to simple substring matching
     const notes = await this.listAll();
     const caseSensitive = options?.caseSensitive ?? false;
 

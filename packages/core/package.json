@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@petroglyph/fs": "*",
+    "@petroglyph/search": "*",
     "@petroglyph/ssr": "*"
   },
   "peerDependencies": {

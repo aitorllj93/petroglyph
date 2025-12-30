@@ -1,5 +1,6 @@
 import type { IFileSystemAdapter } from '@petroglyph/fs';
 import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/ssr';
+import type { ISearchEngine } from '@petroglyph/search';
 import type { CaveOptions, ICave, INotesNamespace } from './types';
 import { NotesNamespace, NoteChangeCallback } from './namespaces';
 import { NoteIndex, parseFrontmatter } from './utils';
@@ -185,6 +186,7 @@ class Cave implements ICave {
   readonly notes: INotesNamespace;
   private readonly fs: IFileSystemAdapter;
   private readonly renderer?: IConfigurableRenderer;
+  private readonly searchEngine?: ISearchEngine;
   private index: NoteIndex;
   private readonly autoRefresh: boolean;
 
@@ -195,6 +197,7 @@ class Cave implements ICave {
     this.fs = options.fileSystem;
     this.index = index;
     this.autoRefresh = options.autoRefresh ?? false;
+    this.searchEngine = options.searchEngine;
 
     // Auto-configure renderer with the resolvers
     if (options.renderer && isConfigurableRenderer(options.renderer)) {
@@ -216,7 +219,12 @@ class Cave implements ICave {
         }
       : undefined;
 
-    this.notes = new NotesNamespace(options.fileSystem, options.renderer, onNoteChange);
+    this.notes = new NotesNamespace(
+      options.fileSystem,
+      options.renderer,
+      onNoteChange,
+      options.searchEngine
+    );
   }
 
   /**
@@ -245,16 +253,21 @@ class Cave implements ICave {
  * import { createCave } from '@petroglyph/core';
  * import { FileSystemAdapter } from '@petroglyph/fs';
  * import { ServerSideRenderer } from '@petroglyph/ssr';
+ * import { BM25SearchEngine } from '@petroglyph/search';
  *
  * // Create cave - builds note index for fast Obsidian-style resolution
  * const cave = await createCave({
  *   fileSystem: new FileSystemAdapter('path-to-your-folder'),
- *   renderer: new ServerSideRenderer()
+ *   renderer: new ServerSideRenderer(),
+ *   searchEngine: new BM25SearchEngine() // Optional: enables BM25 full-text search
  * });
  *
  * // WikiLinks like [[My Note]] resolve using nearest neighbor logic!
  * const note = await cave.notes.get('[[My Note]]');
  * const rendered = await cave.notes.render(note);
+ *
+ * // Search uses BM25 ranking when searchEngine is configured
+ * const results = await cave.notes.search('machine learning');
  *
  * // After adding notes externally, refresh the index
  * await cave.refresh();
@@ -270,5 +283,67 @@ export async function createCave(options: CaveOptions): Promise<ICave> {
   // Build the note index for fast Obsidian-style resolution
   const index = await NoteIndex.build(options.fileSystem);
 
+  // If a search engine is provided, index all notes
+  if (options.searchEngine) {
+    await indexAllNotes(options.fileSystem, options.searchEngine);
+  }
+
   return new Cave(options, index);
+}
+
+/**
+ * Index all markdown notes into the search engine
+ */
+async function indexAllNotes(
+  fs: IFileSystemAdapter,
+  searchEngine: ISearchEngine
+): Promise<void> {
+  const paths = await getAllMarkdownPaths(fs, '');
+
+  for (const path of paths) {
+    try {
+      const rawContent = await fs.readTextFile(path);
+      const { content } = parseFrontmatter(rawContent);
+
+      // Extract note name for title
+      const name = path.replace(/\.md$/, '').split('/').pop() ?? path;
+
+      const boostedContent = `${(name + " ").repeat(3)} ${content}`;
+
+      searchEngine.index({
+        id: path,
+        title: name,
+        content: boostedContent,
+      });
+    } catch {
+      // Skip files that can't be read
+    }
+  }
+}
+
+/**
+ * Get all markdown file paths recursively
+ */
+async function getAllMarkdownPaths(
+  fs: IFileSystemAdapter,
+  dir: string
+): Promise<string[]> {
+  const paths: string[] = [];
+
+  try {
+    const entries = await fs.listDir(dir || '.');
+
+    for (const entry of entries) {
+      if (entry.isDirectory) {
+        const subPaths = await getAllMarkdownPaths(fs, entry.path);
+        paths.push(...subPaths);
+      } else if (entry.path.endsWith('.md')) {
+        paths.push(entry.path);
+      }
+    }
+  } catch {
+    // Return empty on error
+  }
+
+  return paths;
 }
