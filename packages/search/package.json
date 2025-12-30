@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/search",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Search engine for Petroglyph. Provides BM25-based full-text search for notes and content.",
   "type": "module",
   "license": "MIT",

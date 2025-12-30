@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/renderer",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Markdown renderers for Petroglyph. Supports Obsidian-flavored Markdown with wikilinks, callouts, and embeds.",
   "type": "module",
   "license": "MIT",

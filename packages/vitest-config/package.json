@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/vitest-config",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Shared Vitest configuration for Petroglyph packages with coverage setup.",
   "type": "module",
   "private": true,

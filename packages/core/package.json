@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/core",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Core library for working with Personal Knowledge Management (PKM) systems. Fully compatible with Obsidian.",
   "type": "module",
   "license": "MIT",
@@ -35,9 +35,9 @@
     }
   },
   "dependencies": {
-    "@petroglyph/fs": "^0.0.1",
-    "@petroglyph/search": "^0.0.1",
-    "@petroglyph/renderer": "^0.0.1"
+    "@petroglyph/fs": "^0.1.0",
+    "@petroglyph/search": "^0.1.0",
+    "@petroglyph/renderer": "^0.1.0"
   },
   "peerDependencies": {
     "zod": "^3.0.0 || ^4.0.0"
