@@ -17,6 +17,10 @@ export {
   type MapView,
   type CardsView,
   type TableView,
+  type ExecuteOptions,
+  type NoteResolver,
+  type Note,
+  type NoteMetadata,
 } from './types';
 
 export { BaseViewExecutor } from './view-executor';

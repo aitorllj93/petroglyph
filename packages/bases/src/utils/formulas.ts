@@ -26,6 +26,8 @@ export type FileProperties = {
 	name: string;
 	/** Full file path */
 	path: string;
+	/** Folder path (directory containing the file) */
+	folder: string;
 	/** File size in bytes */
 	size: number;
 	/** Last modified timestamp */
@@ -38,10 +40,50 @@ export type FileProperties = {
 	tags: string[];
 };
 
+/** Represents a link object returned by link() function or asLink() method */
+export interface FormulaLink {
+	/** The text/display name of the link */
+	text: string;
+	/** The target path or URL */
+	url: string;
+	/** Flag to identify this as a link object */
+	isLink: true;
+}
+
+/** Represents a note object returned by file() function */
+export interface FormulaNoteRef {
+	/** Note path/id */
+	path: string;
+	/** Note name */
+	name: string;
+	/** Note properties (frontmatter) */
+	properties: Record<string, unknown>;
+	/** File metadata */
+	file: Partial<FileProperties>;
+	/** Get link representation */
+	asLink: () => FormulaLink;
+}
+
+/** Function type for resolving notes by ID or path */
+export type NoteResolver = (id: string) => FormulaNoteRef | undefined;
+
 /** Context object passed to formula evaluation */
 export type FormulaContext = Record<string, unknown> & {
 	file: Partial<FileProperties>;
 	formula?: Record<string, string>;
+	/** Reference to the note containing the embedded base (for `this.*` expressions) */
+	this?: {
+		file: Partial<FileProperties>;
+		[key: string]: unknown;
+	};
+	/** Function to resolve notes by ID (for `file(id)` function) */
+	noteResolver?: NoteResolver;
+	/** Current note reference (for note.* access) */
+	note?: {
+		path: string;
+		name: string;
+		[key: string]: unknown;
+	};
 };
 
 /** Error thrown when a formula evaluation fails */
@@ -166,6 +208,9 @@ class FormulaString {
 		this.padEnd = this.padEnd.bind(this);
 		this.repeat = this.repeat.bind(this);
 		this.match = this.match.bind(this);
+		this.isEmpty = this.isEmpty.bind(this);
+		this.isNotEmpty = this.isNotEmpty.bind(this);
+		this.asLink = this.asLink.bind(this);
 	}
 
 	toString(): string {
@@ -278,6 +323,29 @@ class FormulaString {
 	match(pattern: string | RegExp): boolean {
 		const regex = typeof pattern === "string" ? new RegExp(pattern) : pattern;
 		return regex.test(this._value);
+	}
+
+	/** Check if string is empty */
+	isEmpty(): boolean {
+		return this._value.length === 0;
+	}
+
+	/** Check if string is not empty */
+	isNotEmpty(): boolean {
+		return this._value.length > 0;
+	}
+
+	/** Convert path/string to link format for comparisons */
+	asLink(): FormulaLink {
+		// Extract just the filename without extension for display
+		const parts = this._value.split("/");
+		const fileName = parts[parts.length - 1] || this._value;
+		const displayName = fileName.replace(/\.md$/, "");
+		return {
+			text: displayName,
+			url: this._value,
+			isLink: true as const,
+		};
 	}
 }
 
@@ -905,12 +973,31 @@ const unwrapValue = (value: unknown): unknown => {
 // =============================================================================
 
 /**
+ * Options for creating global functions
+ */
+interface GlobalFunctionsOptions {
+	/** Function to resolve notes by ID (for `file(id)` function) */
+	noteResolver?: NoteResolver;
+}
+
+/**
  * Create the global functions available in formulas.
  */
-const createGlobalFunctions = (): Record<string, unknown> => ({
+const createGlobalFunctions = (
+	options: GlobalFunctionsOptions = {},
+): Record<string, unknown> => ({
 	// Conditional
 	if: (condition: unknown, thenValue: unknown, elseValue: unknown) => {
 		return condition ? thenValue : elseValue;
+	},
+
+	// Note/File access
+	file: (id: unknown): FormulaNoteRef | undefined => {
+		if (!options.noteResolver) {
+			return undefined;
+		}
+		const idStr = String(unwrapValue(id));
+		return options.noteResolver(idStr);
 	},
 
 	// Date/Time
@@ -1502,25 +1589,75 @@ const buildEvaluationContext = (
 ): Record<string, unknown> => {
 	const evaluationContext: Record<string, unknown> = {};
 
-	// Add global functions
-	const globalFunctions = createGlobalFunctions();
+	// Add global functions with noteResolver if available
+	const globalFunctions = createGlobalFunctions({
+		noteResolver: context.noteResolver,
+	});
 	Object.assign(evaluationContext, globalFunctions);
 
 	// Wrap and add all context properties
 	for (const [key, value] of Object.entries(context)) {
-		if (key === "file" || key === "formula") {
+		if (key === "file" || key === "formula" || key === "this" || key === "noteResolver" || key === "note") {
 			continue; // Handle separately
 		}
 		evaluationContext[key] = wrapValue(value);
 	}
 
-	// Build file object with wrapped properties
+	// Build file object with wrapped properties and asLink method
 	if (context.file) {
 		const fileObj: Record<string, unknown> = {};
 		for (const [key, value] of Object.entries(context.file)) {
 			fileObj[key] = wrapValue(value);
 		}
+		// Add asLink method to file object
+		fileObj.asLink = () => {
+			const path = context.file.path || "";
+			const name = context.file.name || path.split("/").pop()?.replace(/\.md$/, "") || "";
+			return {
+				text: name,
+				url: path,
+				isLink: true as const,
+			};
+		};
 		evaluationContext.file = fileObj;
+	}
+
+	// Build "this" object for embedded bases
+	if (context.this) {
+		const thisObj: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(context.this)) {
+			if (key === "file") {
+				// Build nested file object for this.file
+				const thisFileObj: Record<string, unknown> = {};
+				const thisFile = value as Partial<FileProperties>;
+				for (const [fileKey, fileValue] of Object.entries(thisFile)) {
+					thisFileObj[fileKey] = wrapValue(fileValue);
+				}
+				// Add asLink method to this.file
+				thisFileObj.asLink = () => {
+					const path = thisFile.path || "";
+					const name = thisFile.name || path.split("/").pop()?.replace(/\.md$/, "") || "";
+					return {
+						text: name,
+						url: path,
+						isLink: true as const,
+					};
+				};
+				thisObj.file = thisFileObj;
+			} else {
+				thisObj[key] = wrapValue(value);
+			}
+		}
+		evaluationContext.this = thisObj;
+	}
+
+	// Build "note" object if provided
+	if (context.note) {
+		const noteObj: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(context.note)) {
+			noteObj[key] = wrapValue(value);
+		}
+		evaluationContext.note = noteObj;
 	}
 
 	// Build formula object with lazy evaluation for inter-formula references

@@ -15,7 +15,11 @@ if (!CAVE_DIR) {
 }
 
 const cave = await createCave({
-  fileSystem: new LocalFileSystem(CAVE_DIR),
+  fileSystem: new LocalFileSystem(CAVE_DIR, {
+    ignore: [
+      '_/**'
+    ],
+  }),
   renderer: new RemarkRenderer(),
   searchEngine: new BM25SearchEngine(),
   viewExecutor: new BaseViewExecutor()
@@ -44,4 +48,10 @@ console.log(firstResult.note.frontmatter)
 
 const { content, metadata } = await cave.notes.render(firstResult.note);
 
-console.log(content);
+const base = await cave.bases.get('Inventario');
+
+const viewResult = await cave.bases.executeView(base, 'Personas');
+
+console.log(viewResult);
+
+// console.log(content);

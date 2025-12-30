@@ -2,6 +2,210 @@
 // Base Types (Obsidian Bases / .base files)
 // ============================================
 
+// ============================================
+// Metadata Types (simplified for bases package)
+// ============================================
+
+/**
+ * Position information for located elements
+ */
+export interface Position {
+  /** Line number (1-indexed) */
+  line: number;
+  /** Column number (1-indexed) */
+  column: number;
+  /** Character offset from start of content */
+  offset: number;
+}
+
+/**
+ * A link found in the note (WikiLink or Markdown link)
+ */
+export interface Link {
+  /** Original text of the link */
+  original: string;
+  /** Target path or URL */
+  target: string;
+  /** Display text (alias) if provided */
+  displayText?: string;
+  /** Type of link */
+  type: 'wikilink' | 'markdown' | 'url';
+  /** Whether this links to a heading (contains #) */
+  hasHeading: boolean;
+  /** The heading portion if present (after #) */
+  heading?: string;
+  /** Whether this links to a block (contains ^) */
+  hasBlock: boolean;
+  /** The block ID if present (after ^) */
+  blockId?: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * An embedded element in the note
+ */
+export interface Embed {
+  /** Original text of the embed */
+  original: string;
+  /** Target path */
+  target: string;
+  /** Display text (alias) if provided */
+  displayText?: string;
+  /** Type of embedded content */
+  type: 'image' | 'audio' | 'video' | 'pdf' | 'note';
+  /** Whether this embeds a specific heading */
+  hasHeading: boolean;
+  /** The heading portion if present */
+  heading?: string;
+  /** Whether this embeds a specific block */
+  hasBlock: boolean;
+  /** The block ID if present */
+  blockId?: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A tag found in the note
+ */
+export interface Tag {
+  /** Original text including # */
+  original: string;
+  /** Tag name without # */
+  tag: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A heading in the note
+ */
+export interface Heading {
+  /** Heading level (1-6) */
+  level: number;
+  /** Heading text content */
+  text: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A footnote definition
+ */
+export interface Footnote {
+  /** Footnote identifier (e.g., "1" for [^1]) */
+  id: string;
+  /** Footnote content */
+  content: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A footnote reference in the text
+ */
+export interface FootnoteRef {
+  /** Footnote identifier being referenced */
+  id: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A reference-style link definition
+ */
+export interface ReferenceLink {
+  /** Reference identifier */
+  id: string;
+  /** URL the reference points to */
+  url: string;
+  /** Optional title */
+  title?: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A list item in the note
+ */
+export interface ListItem {
+  /** The text content of the list item */
+  text: string;
+  /** Whether this is an ordered list item */
+  ordered: boolean;
+  /** Item number for ordered lists */
+  order?: number;
+  /** Nesting level (0 = top level) */
+  level: number;
+  /** Whether this is a task list item */
+  isTask: boolean;
+  /** Whether the task is completed (for task items) */
+  isCompleted?: boolean;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A block with an Obsidian block ID
+ */
+export interface Block {
+  /** Block ID (text after ^) */
+  id: string;
+  /** The content of the block */
+  content: string;
+  /** Position in content */
+  position: Position;
+}
+
+/**
+ * A section of the document (divided by headings)
+ */
+export interface Section {
+  /** Section heading (null for content before first heading) */
+  heading: Heading | null;
+  /** Section content (including the heading line) */
+  content: string;
+  /** Child sections (nested headings) */
+  children: Section[];
+  /** Start line (1-indexed) */
+  startLine: number;
+  /** End line (1-indexed, inclusive) */
+  endLine: number;
+}
+
+/**
+ * Complete metadata extracted from a note
+ */
+export interface NoteMetadata {
+  /** WikiLinks and Markdown links found in content */
+  links: Link[];
+  /** Embedded content (![[...]]) */
+  embeds: Embed[];
+  /** Tags found in content (#tag) */
+  tags: Tag[];
+  /** Headings in the document */
+  headings: Heading[];
+  /** Footnote definitions */
+  footnotes: Footnote[];
+  /** Footnote references in text */
+  footnoteRefs: FootnoteRef[];
+  /** Reference-style link definitions */
+  referenceLinks: ReferenceLink[];
+  /** List items */
+  listItems: ListItem[];
+  /** Blocks with IDs (^block-id) */
+  blocks: Block[];
+  /** Document sections (divided by headings) */
+  sections: Section[];
+  /** Links found in frontmatter properties */
+  frontmatterLinks: Link[];
+}
+
+// ============================================
+// Note Types
+// ============================================
+
 export interface Note<T = Record<string, unknown>> {
   /** Unique identifier - relative path from cave root: "Notes/my-note.md" */
   id: string;
@@ -254,6 +458,28 @@ export interface ViewData<T = Record<string, unknown>> {
 }
 
 /**
+ * Function type for resolving notes by ID or path
+ */
+export type NoteResolver = (id: string) => Note | undefined;
+
+/**
+ * Options for view execution
+ */
+export interface ExecuteOptions {
+  /**
+   * Reference to the note containing the embedded base.
+   * Used for `this.*` expressions in filters.
+   */
+  thisNote?: Note;
+
+  /**
+   * Function to resolve notes by ID or path.
+   * Used for `file(id)` function in filters to access other notes.
+   */
+  noteResolver?: NoteResolver;
+}
+
+/**
  * Interface for view executors (executes base views against notes)
  */
 export interface IViewExecutor {
@@ -262,7 +488,13 @@ export interface IViewExecutor {
    * @param base - The base containing the view
    * @param view - The view configuration to execute
    * @param notes - The notes to execute the view against
+   * @param options - Optional execution options (thisNote, noteResolver)
    * @returns The view data with filtered/processed items
    */
-  execute<T = Record<string, unknown>>(base: Base, view: BaseView, notes: Note[]): Promise<ViewData<T>>;
+  execute<T = Record<string, unknown>>(
+    base: Base,
+    view: BaseView,
+    notes: Note[],
+    options?: ExecuteOptions
+  ): Promise<ViewData<T>>;
 }
