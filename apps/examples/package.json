@@ -5,6 +5,7 @@
     "dev": "bun run fs.ts"
   },
   "devDependencies": {
+    "@petroglyph/bases": "*",
     "@petroglyph/core": "*",
     "@petroglyph/fs": "*",
     "@petroglyph/search": "*",

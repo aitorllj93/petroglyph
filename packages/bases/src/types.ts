@@ -2,6 +2,27 @@
 // Base Types (Obsidian Bases / .base files)
 // ============================================
 
+export interface Note<T = Record<string, unknown>> {
+  /** Unique identifier - relative path from cave root: "Notes/my-note.md" */
+  id: string;
+  /** Name without extension: "my-note" */
+  name: string;
+  /** Full path relative to cave root */
+  path: string;
+  /** Parsed frontmatter metadata */
+  frontmatter: T;
+  /** Content without frontmatter */
+  content: string;
+  /** Original raw content including frontmatter */
+  rawContent: string;
+  /** File creation timestamp */
+  createdAt: Date;
+  /** File modification timestamp */
+  modifiedAt: Date;
+  /** Extracted metadata (links, embeds, tags, headings, etc.) */
+  metadata: NoteMetadata;
+}
+
 /**
  * Filter group for base queries (recursive structure)
  */
@@ -240,7 +261,8 @@ export interface IViewExecutor {
    * Execute a view against a set of notes
    * @param base - The base containing the view
    * @param view - The view configuration to execute
+   * @param notes - The notes to execute the view against
    * @returns The view data with filtered/processed items
    */
-  execute<T = Record<string, unknown>>(base: Base, view: BaseView): Promise<ViewData<T>>;
+  execute<T = Record<string, unknown>>(base: Base, view: BaseView, notes: Note[]): Promise<ViewData<T>>;
 }
