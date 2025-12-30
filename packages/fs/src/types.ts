@@ -92,6 +92,14 @@ export interface SerializedFileTree {
 }
 
 /**
+ * Options for file system adapters
+ */
+export interface FileSystemOptions {
+  /** Glob patterns to ignore when listing directories */
+  ignore?: string[];
+}
+
+/**
  * Interface that all file system adapters must implement.
  * Provides a unified API for file system operations.
  */

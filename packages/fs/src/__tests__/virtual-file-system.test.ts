@@ -334,5 +334,101 @@ describe('VirtualFileSystem - Specific Tests', () => {
       expect(entries.map((e) => e.name)).toEqual(['a.txt', 'b.txt', 'c.txt']);
     });
   });
+
+  describe('Ignore Patterns', () => {
+    it('should filter files matching ignore patterns in listDir', async () => {
+      const vfs = new VirtualFileSystem(
+        {
+          'file.txt': 'Hello',
+          'debug.log': 'Log content',
+          node_modules: {
+            'package.json': '{}',
+          },
+        },
+        { ignore: ['*.log', 'node_modules'] }
+      );
+
+      const entries = await vfs.listDir('');
+
+      expect(entries.map((e) => e.name)).toEqual(['file.txt']);
+    });
+
+    it('should support glob patterns with wildcards', async () => {
+      const vfs = new VirtualFileSystem(
+        {
+          'readme.md': '# Readme',
+          'notes.md': '# Notes',
+          'test-file.txt': 'Test',
+          'file.txt': 'Hello',
+        },
+        { ignore: ['*.md', 'test-*'] }
+      );
+
+      const entries = await vfs.listDir('');
+
+      expect(entries.map((e) => e.name)).toEqual(['file.txt']);
+    });
+
+    it('should ignore dot files when pattern matches', async () => {
+      const vfs = new VirtualFileSystem(undefined, {
+        ignore: ['.git', '.DS_Store'],
+      });
+
+      await vfs.mkdir('.git');
+      await vfs.writeTextFile('.DS_Store', '');
+      await vfs.writeTextFile('file.txt', 'Hello');
+
+      const entries = await vfs.listDir('');
+
+      expect(entries.map((e) => e.name)).toEqual(['file.txt']);
+    });
+
+    it('should work with empty ignore array', async () => {
+      const vfs = new VirtualFileSystem(
+        {
+          'file.txt': 'Hello',
+        },
+        { ignore: [] }
+      );
+
+      const entries = await vfs.listDir('');
+
+      expect(entries.map((e) => e.name)).toContain('file.txt');
+    });
+
+    it('should work with initial files and options', async () => {
+      const vfs = new VirtualFileSystem(
+        {
+          'keep.txt': 'Keep',
+          'ignore.log': 'Ignore',
+          data: {
+            'file.json': '{}',
+          },
+        },
+        { ignore: ['*.log'] }
+      );
+
+      const entries = await vfs.listDir('');
+
+      expect(entries.map((e) => e.name).sort()).toEqual(['data', 'keep.txt']);
+    });
+
+    it('should filter in nested directories too', async () => {
+      const vfs = new VirtualFileSystem(
+        {
+          docs: {
+            'readme.md': '# Readme',
+            'notes.txt': 'Notes',
+            'temp.log': 'Log',
+          },
+        },
+        { ignore: ['*.log'] }
+      );
+
+      const entries = await vfs.listDir('docs');
+
+      expect(entries.map((e) => e.name).sort()).toEqual(['notes.txt', 'readme.md']);
+    });
+  });
 });
 

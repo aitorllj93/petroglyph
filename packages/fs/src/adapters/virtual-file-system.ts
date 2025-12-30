@@ -9,6 +9,7 @@ import type {
   WatchEventType,
   VirtualFileTree,
   SerializedFileTree,
+  FileSystemOptions,
 } from '../types';
 import {
   FileNotFoundError,
@@ -29,6 +30,7 @@ import {
   bytesToString,
   bytesToBase64,
   base64ToBytes,
+  matchesIgnorePattern,
 } from '../utils';
 
 interface FileEntry {
@@ -50,12 +52,15 @@ export class VirtualFileSystem implements IFileSystem {
   private files: Map<string, FileEntry> = new Map();
   private directories: Set<string> = new Set(['.']); // Root always exists
   private watchers: Set<WatcherEntry> = new Set();
+  private readonly ignorePatterns: string[];
 
   /**
    * Create a new VirtualFileSystem
    * @param initialFiles - Optional initial file tree to populate
+   * @param options - Optional configuration options
    */
-  constructor(initialFiles?: VirtualFileTree) {
+  constructor(initialFiles?: VirtualFileTree, options?: FileSystemOptions) {
+    this.ignorePatterns = options?.ignore ?? [];
     if (initialFiles) {
       this.importTree('', initialFiles);
     }
@@ -270,7 +275,9 @@ export class VirtualFileSystem implements IFileSystem {
       }
     }
 
-    return Array.from(entries.values()).sort((a, b) => a.name.localeCompare(b.name));
+    return Array.from(entries.values())
+      .filter((entry) => !matchesIgnorePattern(entry.name, this.ignorePatterns))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async mkdir(path: string, options?: MkdirOptions): Promise<void> {

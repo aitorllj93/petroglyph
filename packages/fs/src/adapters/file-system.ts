@@ -10,6 +10,7 @@ import type {
   WatchCallback,
   Watcher,
   WatchEventType,
+  FileSystemOptions,
 } from '../types';
 import {
   FileNotFoundError,
@@ -23,6 +24,7 @@ import {
   basename,
   stringToBytes,
   bytesToString,
+  matchesIgnorePattern,
 } from '../utils';
 
 /**
@@ -31,14 +33,17 @@ import {
  */
 export class LocalFileSystem implements IFileSystem {
   private readonly basePath: string;
+  private readonly ignorePatterns: string[];
 
   /**
    * Create a new LocalFileSystem
    * @param basePath - The root directory for all operations
+   * @param options - Optional configuration options
    */
-  constructor(basePath: string) {
+  constructor(basePath: string, options?: FileSystemOptions) {
     // Resolve to absolute path
     this.basePath = nodePath.resolve(basePath);
+    this.ignorePatterns = options?.ignore ?? [];
   }
 
   /**
@@ -141,12 +146,14 @@ export class LocalFileSystem implements IFileSystem {
     const absolutePath = this.resolvePath(path);
     try {
       const entries = await fs.readdir(absolutePath, { withFileTypes: true });
-      return entries.map((entry) => ({
-        name: entry.name,
-        path: joinPath(path, entry.name),
-        isFile: entry.isFile(),
-        isDirectory: entry.isDirectory(),
-      }));
+      return entries
+        .filter((entry) => !matchesIgnorePattern(entry.name, this.ignorePatterns))
+        .map((entry) => ({
+          name: entry.name,
+          path: joinPath(path, entry.name),
+          isFile: entry.isFile(),
+          isDirectory: entry.isDirectory(),
+        }));
     } catch (error) {
       if (this.isNodeError(error) && error.code === 'ENOENT') {
         throw new FileNotFoundError(path);

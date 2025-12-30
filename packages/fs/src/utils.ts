@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import picomatch from 'picomatch';
 import { InvalidPathError, PathSecurityError } from './errors';
 
 /**
@@ -145,5 +146,20 @@ export function bytesToBase64(bytes: Uint8Array): string {
  */
 export function base64ToBytes(base64: string): Uint8Array {
   return new Uint8Array(Buffer.from(base64, 'base64'));
+}
+
+/**
+ * Check if a path matches any of the given ignore patterns
+ * @param path - The path to check (can be just the name or full relative path)
+ * @param patterns - Array of glob patterns to match against
+ * @returns true if the path matches any of the patterns and should be ignored
+ */
+export function matchesIgnorePattern(path: string, patterns: string[]): boolean {
+  if (patterns.length === 0) {
+    return false;
+  }
+
+  const matcher = picomatch(patterns, { dot: true });
+  return matcher(path);
 }
 

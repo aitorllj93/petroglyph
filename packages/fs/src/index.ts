@@ -10,6 +10,7 @@ export type {
   Watcher,
   VirtualFileTree,
   SerializedFileTree,
+  FileSystemOptions,
   IFileSystem as IFileSystem,
 } from './types';
 
@@ -45,5 +46,6 @@ export {
   bytesToString,
   bytesToBase64,
   base64ToBytes,
+  matchesIgnorePattern,
 } from './utils';
 

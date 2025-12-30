@@ -41,9 +41,13 @@
       "default": "./dist/adapters/virtual-file-system.js"
     }
   },
+  "dependencies": {
+    "picomatch": "^4.0.3"
+  },
   "devDependencies": {
     "@petroglyph/typescript-config": "*",
     "@types/node": "^22.13.10",
+    "@types/picomatch": "^4.0.2",
     "typescript": "latest"
   },
   "publishConfig": {

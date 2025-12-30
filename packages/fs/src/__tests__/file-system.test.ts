@@ -173,5 +173,75 @@ describe('LocalFileSystem - Specific Tests', () => {
       }
     });
   });
+
+  describe('Ignore Patterns', () => {
+    it('should filter files matching ignore patterns in listDir', async () => {
+      const adapterWithIgnore = new LocalFileSystem(tempDir, {
+        ignore: ['*.log', 'node_modules'],
+      });
+
+      await adapterWithIgnore.writeTextFile('file.txt', 'Hello');
+      await adapterWithIgnore.writeTextFile('debug.log', 'Log content');
+      await adapterWithIgnore.mkdir('node_modules');
+      await adapterWithIgnore.writeTextFile('node_modules/package.json', '{}');
+
+      const entries = await adapterWithIgnore.listDir('.');
+
+      expect(entries.map((e) => e.name)).toEqual(['file.txt']);
+    });
+
+    it('should support glob patterns with wildcards', async () => {
+      const adapterWithIgnore = new LocalFileSystem(tempDir, {
+        ignore: ['*.md', 'test-*'],
+      });
+
+      await adapterWithIgnore.writeTextFile('readme.md', '# Readme');
+      await adapterWithIgnore.writeTextFile('notes.md', '# Notes');
+      await adapterWithIgnore.writeTextFile('test-file.txt', 'Test');
+      await adapterWithIgnore.writeTextFile('file.txt', 'Hello');
+
+      const entries = await adapterWithIgnore.listDir('.');
+
+      expect(entries.map((e) => e.name)).toEqual(['file.txt']);
+    });
+
+    it('should ignore dot files when pattern matches', async () => {
+      const adapterWithIgnore = new LocalFileSystem(tempDir, {
+        ignore: ['.git', '.DS_Store'],
+      });
+
+      await adapterWithIgnore.mkdir('.git');
+      await adapterWithIgnore.writeTextFile('.DS_Store', '');
+      await adapterWithIgnore.writeTextFile('file.txt', 'Hello');
+
+      const entries = await adapterWithIgnore.listDir('.');
+
+      expect(entries.map((e) => e.name)).toEqual(['file.txt']);
+    });
+
+    it('should work with empty ignore array', async () => {
+      const adapterWithEmptyIgnore = new LocalFileSystem(tempDir, {
+        ignore: [],
+      });
+
+      await adapterWithEmptyIgnore.writeTextFile('file.txt', 'Hello');
+
+      const entries = await adapterWithEmptyIgnore.listDir('.');
+
+      expect(entries.map((e) => e.name)).toContain('file.txt');
+    });
+
+    it('should work without options', async () => {
+      const adapterWithoutOptions = new LocalFileSystem(tempDir);
+
+      await adapterWithoutOptions.writeTextFile('file.txt', 'Hello');
+      await adapterWithoutOptions.writeTextFile('debug.log', 'Log');
+
+      const entries = await adapterWithoutOptions.listDir('.');
+
+      expect(entries.map((e) => e.name)).toContain('file.txt');
+      expect(entries.map((e) => e.name)).toContain('debug.log');
+    });
+  });
 });
 
