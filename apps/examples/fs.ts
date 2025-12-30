@@ -36,7 +36,7 @@ const articleSchema = z.object({
 
 const notes = await cave.notes.typed(articleSchema).search('5 plugins para potenciar los mapas mentales en Obsidian Canvas - XDA');
 
-const firstNote = notes[1]!;
+const firstNote = notes.items[1]!;
 
 console.log(firstNote.frontmatter)
 

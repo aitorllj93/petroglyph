@@ -10,6 +10,8 @@ import type {
   SearchOptions,
   CreateNoteOptions,
   UpdateNoteOptions,
+  PaginationOptions,
+  PaginatedResult,
 } from '../types';
 import {
   NoteNotFoundError,
@@ -29,6 +31,7 @@ import {
   contentMatches,
   filenameMatches,
   extractMetadata,
+  paginateArray,
 } from '../utils';
 import { TypedNotesNamespace } from './typed-notes';
 
@@ -51,7 +54,7 @@ export class NotesNamespace implements INotesNamespace {
   /**
    * List all notes in the cave
    */
-  async listAll(): Promise<Note[]> {
+  async listAll(options?: PaginationOptions): Promise<PaginatedResult<Note>> {
     const allPaths = await this.getAllMarkdownPaths('');
     const notes: Note[] = [];
 
@@ -64,7 +67,7 @@ export class NotesNamespace implements INotesNamespace {
       }
     }
 
-    return notes;
+    return paginateArray(notes, options);
   }
 
   /**
@@ -112,7 +115,10 @@ export class NotesNamespace implements INotesNamespace {
    * If a search engine is configured, uses BM25 ranking for better relevance.
    * Otherwise, falls back to simple substring matching.
    */
-  async search(term: string, options?: SearchOptions): Promise<Note[]> {
+  async search(
+    term: string,
+    options?: SearchOptions & PaginationOptions
+  ): Promise<PaginatedResult<Note>> {
     // Use search engine if available for better relevance ranking
     if (this.searchEngine && !options?.filenameOnly) {
       const results = this.searchEngine.search(term);
@@ -128,20 +134,22 @@ export class NotesNamespace implements INotesNamespace {
         }
       }
 
-      // If filenameOnly is false (content search), we have results
       // If caseSensitive option is provided, we need to post-filter
+      let filteredNotes = notes;
       if (options?.caseSensitive) {
-        return notes.filter((note) => contentMatches(note.content, term, true));
+        filteredNotes = notes.filter((note) =>
+          contentMatches(note.content, term, true)
+        );
       }
 
-      return notes;
+      return paginateArray(filteredNotes, options);
     }
 
     // Fallback to simple substring matching
-    const notes = await this.listAll();
+    const allNotesResult = await this.listAll();
     const caseSensitive = options?.caseSensitive ?? false;
 
-    return notes.filter((note) => {
+    const filteredNotes = allNotesResult.items.filter((note) => {
       const searchFilename = !options?.contentOnly;
       const searchContent = !options?.filenameOnly;
 
@@ -157,6 +165,8 @@ export class NotesNamespace implements INotesNamespace {
 
       return matches;
     });
+
+    return paginateArray(filteredNotes, options);
   }
 
   /**

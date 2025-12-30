@@ -71,10 +71,11 @@ No frontmatter here.`,
   describe('typed().listAll()', () => {
     it('should list only notes matching the schema', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const books = await cave.notes.typed(bookSchema).listAll();
+      const result = await cave.notes.typed(bookSchema).listAll();
 
-      expect(books).toHaveLength(2);
-      expect(books.map((b) => b.frontmatter.title).sort()).toEqual([
+      expect(result.items).toHaveLength(2);
+      expect(result.total).toBe(2);
+      expect(result.items.map((b) => b.frontmatter.title).sort()).toEqual([
         '1984',
         'The Great Gatsby',
       ]);
@@ -82,18 +83,18 @@ No frontmatter here.`,
 
     it('should filter out notes that do not match schema', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const articles = await cave.notes.typed(articleSchema).listAll();
+      const result = await cave.notes.typed(articleSchema).listAll();
 
       // Should have 2 articles: one in Books/ (not-a-book.md) and one in Articles/
-      expect(articles).toHaveLength(2);
-      expect(articles.every((a) => a.frontmatter.type === 'article')).toBe(true);
+      expect(result.items).toHaveLength(2);
+      expect(result.items.every((a) => a.frontmatter.type === 'article')).toBe(true);
     });
 
     it('should have properly typed frontmatter', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const books = await cave.notes.typed(bookSchema).listAll();
+      const result = await cave.notes.typed(bookSchema).listAll();
 
-      const gatsby = books.find((b) => b.frontmatter.title === 'The Great Gatsby');
+      const gatsby = result.items.find((b) => b.frontmatter.title === 'The Great Gatsby');
       expect(gatsby).toBeDefined();
 
       // TypeScript should know these types
@@ -106,16 +107,30 @@ No frontmatter here.`,
       expect(year).toBe(1925);
     });
 
-    it('should return empty array when no notes match', async () => {
+    it('should return empty result when no notes match', async () => {
       const customSchema = z.object({
         type: z.literal('podcast'),
         episode: z.number(),
       });
 
       const cave = await createCave({ fileSystem: fs });
-      const podcasts = await cave.notes.typed(customSchema).listAll();
+      const result = await cave.notes.typed(customSchema).listAll();
 
-      expect(podcasts).toHaveLength(0);
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
+    });
+
+    it('should support pagination', async () => {
+      const cave = await createCave({ fileSystem: fs });
+
+      const page1 = await cave.notes.typed(bookSchema).listAll({ limit: 1 });
+      expect(page1.items).toHaveLength(1);
+      expect(page1.total).toBe(2);
+      expect(page1.hasMore).toBe(true);
+
+      const page2 = await cave.notes.typed(bookSchema).listAll({ cursor: page1.nextCursor });
+      expect(page2.items).toHaveLength(1);
+      expect(page2.hasMore).toBe(false);
     });
   });
 
@@ -181,37 +196,52 @@ Different content.`);
   describe('typed().search()', () => {
     it('should search only within notes matching the schema', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.typed(bookSchema).search('classic');
+      const result = await cave.notes.typed(bookSchema).search('classic');
 
-      expect(results).toHaveLength(1);
-      expect(results[0]!.frontmatter.title).toBe('The Great Gatsby');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]!.frontmatter.title).toBe('The Great Gatsby');
     });
 
-    it('should return empty array when search matches non-typed notes', async () => {
+    it('should return empty result when search matches non-typed notes', async () => {
       const cave = await createCave({ fileSystem: fs });
       // Search for content that only exists in the article
-      const results = await cave.notes.typed(bookSchema).search('AI in 2024');
+      const result = await cave.notes.typed(bookSchema).search('AI in 2024');
 
-      expect(results).toHaveLength(0);
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
     });
 
     it('should search in filename and content by default', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.typed(bookSchema).search('book');
+      const result = await cave.notes.typed(bookSchema).search('book');
 
       // Should match book-1 and book-2 (both have 'book' in filename)
-      expect(results).toHaveLength(2);
+      expect(result.items).toHaveLength(2);
+      expect(result.total).toBe(2);
     });
 
     it('should support search options', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.typed(articleSchema).search('article', {
+      const result = await cave.notes.typed(articleSchema).search('article', {
         filenameOnly: true,
       });
 
       // Only article-1.md has 'article' in the filename
-      expect(results).toHaveLength(1);
-      expect(results[0]!.path).toBe('Articles/article-1.md');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]!.path).toBe('Articles/article-1.md');
+    });
+
+    it('should support pagination for search results', async () => {
+      const cave = await createCave({ fileSystem: fs });
+
+      const page1 = await cave.notes.typed(bookSchema).search('book', { limit: 1 });
+      expect(page1.items).toHaveLength(1);
+      expect(page1.total).toBe(2);
+      expect(page1.hasMore).toBe(true);
+
+      const page2 = await cave.notes.typed(bookSchema).search('book', { cursor: page1.nextCursor });
+      expect(page2.items).toHaveLength(1);
+      expect(page2.hasMore).toBe(false);
     });
   });
 
@@ -226,11 +256,11 @@ Different content.`);
       });
 
       const cave = await createCave({ fileSystem: fs });
-      const books = await cave.notes.typed(schema).listAll();
+      const result = await cave.notes.typed(schema).listAll();
 
-      expect(books).toHaveLength(2);
+      expect(result.items).toHaveLength(2);
 
-      const gatsby = books.find((b) => b.frontmatter.title === 'The Great Gatsby');
+      const gatsby = result.items.find((b) => b.frontmatter.title === 'The Great Gatsby');
       expect(gatsby!.frontmatter.year).toBe(1925);
       expect(gatsby!.frontmatter.isbn).toBeUndefined();
     });
@@ -242,11 +272,11 @@ Different content.`);
       });
 
       const cave = await createCave({ fileSystem: fs });
-      const content = await cave.notes.typed(contentSchema).listAll();
+      const result = await cave.notes.typed(contentSchema).listAll();
 
       // Should match both books (2) and articles (2) = 4 total
       // Note: book-2 has title as string now, so should match
-      expect(content.length).toBeGreaterThanOrEqual(4);
+      expect(result.items.length).toBeGreaterThanOrEqual(4);
     });
 
     it('should work with array fields', async () => {
@@ -272,9 +302,9 @@ Content.`
       });
 
       const cave = await createCave({ fileSystem: fs });
-      const books = await cave.notes.typed(schemaWithTags).listAll();
+      const result = await cave.notes.typed(schemaWithTags).listAll();
 
-      const taggedBook = books.find((b) => b.frontmatter.title === 'Tagged Book');
+      const taggedBook = result.items.find((b) => b.frontmatter.title === 'Tagged Book');
       expect(taggedBook).toBeDefined();
       expect(taggedBook!.frontmatter.tags).toEqual(['fiction', 'classic']);
     });
@@ -283,12 +313,12 @@ Content.`
   describe('Type inference', () => {
     it('should infer correct types from Zod schema', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const books = await cave.notes.typed(bookSchema).listAll();
+      const result = await cave.notes.typed(bookSchema).listAll();
 
       // This test is mainly for TypeScript type checking
       // At runtime, we just verify the structure
-      if (books.length > 0) {
-        const book = books[0]!;
+      if (result.items.length > 0) {
+        const book = result.items[0]!;
 
         // These assignments should compile without errors
         const frontmatter: {

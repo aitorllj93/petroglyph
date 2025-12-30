@@ -242,6 +242,49 @@ export interface GetNoteOptions {
   nearest?: string;
 }
 
+// ============================================
+// Pagination Types
+// ============================================
+
+/**
+ * Options for pagination (supports both offset-based and cursor-based)
+ */
+export interface PaginationOptions {
+  /**
+   * Number of items to skip (offset-based pagination)
+   * Ignored if cursor is provided
+   */
+  offset?: number;
+  /**
+   * Maximum number of items to return
+   * When undefined, returns all items from the offset
+   */
+  limit?: number;
+  /**
+   * Opaque cursor token for cursor-based pagination
+   * Takes precedence over offset if both are provided
+   */
+  cursor?: string;
+}
+
+/**
+ * Paginated result containing items and pagination metadata
+ */
+export interface PaginatedResult<T> {
+  /** The items for the current page */
+  items: T[];
+  /** Total number of items across all pages */
+  total: number;
+  /** Whether there are more items after this page */
+  hasMore: boolean;
+  /** Cursor token for fetching the next page (only present if hasMore is true) */
+  nextCursor?: string;
+}
+
+// ============================================
+// Search Options
+// ============================================
+
 /**
  * Options for searching notes
  */
@@ -295,8 +338,9 @@ export interface CaveOptions {
 export interface ITypedNotesNamespace<T> {
   /**
    * List all notes that match the schema
+   * @param options - Pagination options
    */
-  listAll(): Promise<Note<T>[]>;
+  listAll(options?: PaginationOptions): Promise<PaginatedResult<Note<T>>>;
 
   /**
    * Get a note by ID, validating against the schema
@@ -308,9 +352,12 @@ export interface ITypedNotesNamespace<T> {
   /**
    * Search notes that match the schema
    * @param term - Search term
-   * @param options - Search options
+   * @param options - Search and pagination options
    */
-  search(term: string, options?: SearchOptions): Promise<Note<T>[]>;
+  search(
+    term: string,
+    options?: SearchOptions & PaginationOptions
+  ): Promise<PaginatedResult<Note<T>>>;
 }
 
 /**
@@ -319,8 +366,9 @@ export interface ITypedNotesNamespace<T> {
 export interface INotesNamespace {
   /**
    * List all notes in the cave
+   * @param options - Pagination options
    */
-  listAll(): Promise<Note[]>;
+  listAll(options?: PaginationOptions): Promise<PaginatedResult<Note>>;
 
   /**
    * Get a note by ID (path, wikilink, or name)
@@ -332,9 +380,12 @@ export interface INotesNamespace {
   /**
    * Search notes by term (searches in filename and content)
    * @param term - Search term
-   * @param options - Search options
+   * @param options - Search and pagination options
    */
-  search(term: string, options?: SearchOptions): Promise<Note[]>;
+  search(
+    term: string,
+    options?: SearchOptions & PaginationOptions
+  ): Promise<PaginatedResult<Note>>;
 
   /**
    * Create a new note

@@ -1,6 +1,15 @@
 import type { ZodType } from 'zod';
-import type { Note, INotesNamespace, ITypedNotesNamespace, GetNoteOptions, SearchOptions } from '../types';
+import type {
+  Note,
+  INotesNamespace,
+  ITypedNotesNamespace,
+  GetNoteOptions,
+  SearchOptions,
+  PaginationOptions,
+  PaginatedResult,
+} from '../types';
 import { InvalidFrontmatterError } from '../errors';
+import { paginateArray } from '../utils';
 
 /**
  * Typed notes namespace that validates frontmatter against a Zod schema
@@ -14,11 +23,12 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
   /**
    * List all notes that match the schema
    */
-  async listAll(): Promise<Note<T>[]> {
-    const allNotes = await this.notes.listAll();
+  async listAll(options?: PaginationOptions): Promise<PaginatedResult<Note<T>>> {
+    // Get all notes from parent (without pagination - we'll paginate the filtered result)
+    const allNotesResult = await this.notes.listAll();
     const typedNotes: Note<T>[] = [];
 
-    for (const note of allNotes) {
+    for (const note of allNotesResult.items) {
       const validated = this.validateFrontmatter(note.frontmatter, note.path);
       if (validated.success) {
         typedNotes.push({
@@ -29,7 +39,7 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
       // Notes that don't match the schema are silently filtered out
     }
 
-    return typedNotes;
+    return paginateArray(typedNotes, options);
   }
 
   /**
@@ -56,11 +66,16 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
   /**
    * Search notes that match the schema
    */
-  async search(term: string, options?: SearchOptions): Promise<Note<T>[]> {
-    const results = await this.notes.search(term, options);
+  async search(
+    term: string,
+    options?: SearchOptions & PaginationOptions
+  ): Promise<PaginatedResult<Note<T>>> {
+    // Get all search results from parent (without pagination - we'll paginate the filtered result)
+    const { offset, limit, cursor, ...searchOptions } = options ?? {};
+    const results = await this.notes.search(term, searchOptions);
     const typedNotes: Note<T>[] = [];
 
-    for (const note of results) {
+    for (const note of results.items) {
       const validated = this.validateFrontmatter(note.frontmatter, note.path);
       if (validated.success) {
         typedNotes.push({
@@ -70,7 +85,7 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
       }
     }
 
-    return typedNotes;
+    return paginateArray(typedNotes, { offset, limit, cursor });
   }
 
   /**

@@ -52,10 +52,12 @@ This note has no frontmatter at all.`,
   describe('listAll()', () => {
     it('should list all markdown notes in the cave', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const notes = await cave.notes.listAll();
+      const result = await cave.notes.listAll();
 
-      expect(notes).toHaveLength(5);
-      expect(notes.map((n) => n.name).sort()).toEqual([
+      expect(result.items).toHaveLength(5);
+      expect(result.total).toBe(5);
+      expect(result.hasMore).toBe(false);
+      expect(result.items.map((n) => n.name).sort()).toEqual([
         'another-note',
         'deep-note',
         'my-note',
@@ -66,9 +68,9 @@ This note has no frontmatter at all.`,
 
     it('should parse frontmatter correctly', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const notes = await cave.notes.listAll();
+      const result = await cave.notes.listAll();
 
-      const myNote = notes.find((n) => n.path === 'Notes/my-note.md');
+      const myNote = result.items.find((n) => n.path === 'Notes/my-note.md');
       expect(myNote).toBeDefined();
       expect(myNote!.frontmatter).toEqual({
         title: 'My Note',
@@ -78,20 +80,66 @@ This note has no frontmatter at all.`,
 
     it('should handle notes without frontmatter', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const notes = await cave.notes.listAll();
+      const result = await cave.notes.listAll();
 
-      const plainNote = notes.find((n) => n.name === 'no-frontmatter');
+      const plainNote = result.items.find((n) => n.name === 'no-frontmatter');
       expect(plainNote).toBeDefined();
       expect(plainNote!.frontmatter).toEqual({});
       expect(plainNote!.content).toContain('# Plain Note');
     });
 
-    it('should return empty array for empty vault', async () => {
+    it('should return empty result for empty vault', async () => {
       const emptyFs = new VirtualFileSystem();
       const cave = await createCave({ fileSystem: emptyFs });
-      const notes = await cave.notes.listAll();
+      const result = await cave.notes.listAll();
 
-      expect(notes).toHaveLength(0);
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
+      expect(result.hasMore).toBe(false);
+    });
+
+    it('should support offset-based pagination', async () => {
+      const cave = await createCave({ fileSystem: fs });
+
+      const page1 = await cave.notes.listAll({ limit: 2 });
+      expect(page1.items).toHaveLength(2);
+      expect(page1.total).toBe(5);
+      expect(page1.hasMore).toBe(true);
+      expect(page1.nextCursor).toBeDefined();
+
+      const page2 = await cave.notes.listAll({ offset: 2, limit: 2 });
+      expect(page2.items).toHaveLength(2);
+      expect(page2.hasMore).toBe(true);
+
+      const page3 = await cave.notes.listAll({ offset: 4, limit: 2 });
+      expect(page3.items).toHaveLength(1);
+      expect(page3.hasMore).toBe(false);
+      expect(page3.nextCursor).toBeUndefined();
+    });
+
+    it('should support cursor-based pagination', async () => {
+      const cave = await createCave({ fileSystem: fs });
+
+      const page1 = await cave.notes.listAll({ limit: 2 });
+      expect(page1.items).toHaveLength(2);
+      expect(page1.nextCursor).toBeDefined();
+
+      const page2 = await cave.notes.listAll({ cursor: page1.nextCursor, limit: 2 });
+      expect(page2.items).toHaveLength(2);
+      expect(page2.nextCursor).toBeDefined();
+
+      const page3 = await cave.notes.listAll({ cursor: page2.nextCursor, limit: 2 });
+      expect(page3.items).toHaveLength(1);
+      expect(page3.hasMore).toBe(false);
+    });
+
+    it('should return all items when no limit is specified', async () => {
+      const cave = await createCave({ fileSystem: fs });
+
+      const result = await cave.notes.listAll({ offset: 2 });
+      expect(result.items).toHaveLength(3);
+      expect(result.total).toBe(5);
+      expect(result.hasMore).toBe(false);
     });
   });
 
@@ -179,63 +227,89 @@ This note has no frontmatter at all.`,
   describe('search()', () => {
     it('should search notes by filename', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('deep');
+      const result = await cave.notes.search('deep');
 
-      expect(results).toHaveLength(1);
-      expect(results[0]!.name).toBe('deep-note');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]!.name).toBe('deep-note');
+      expect(result.total).toBe(1);
     });
 
     it('should search notes by content', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('journal entry');
+      const result = await cave.notes.search('journal entry');
 
-      expect(results).toHaveLength(1);
-      expect(results[0]!.path).toBe('Journal/my-note.md');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]!.path).toBe('Journal/my-note.md');
     });
 
     it('should search both filename and content by default', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('note');
+      const result = await cave.notes.search('note');
 
       // Should match multiple notes (in filename or content)
-      expect(results.length).toBeGreaterThan(1);
+      expect(result.items.length).toBeGreaterThan(1);
+      expect(result.total).toBeGreaterThan(1);
     });
 
     it('should search only in filenames when specified', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('note', { filenameOnly: true });
+      const result = await cave.notes.search('note', { filenameOnly: true });
 
       // All notes have 'note' in their filename
-      expect(results.length).toBeGreaterThan(0);
+      expect(result.items.length).toBeGreaterThan(0);
     });
 
     it('should search only in content when specified', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('nested folder', { contentOnly: true });
+      const result = await cave.notes.search('nested folder', { contentOnly: true });
 
-      expect(results).toHaveLength(1);
-      expect(results[0]!.name).toBe('deep-note');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]!.name).toBe('deep-note');
     });
 
     it('should be case-insensitive by default', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('JOURNAL');
+      const result = await cave.notes.search('JOURNAL');
 
-      expect(results.length).toBeGreaterThan(0);
+      expect(result.items.length).toBeGreaterThan(0);
     });
 
     it('should support case-sensitive search', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('JOURNAL', { caseSensitive: true });
+      const result = await cave.notes.search('JOURNAL', { caseSensitive: true });
 
-      expect(results).toHaveLength(0);
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
     });
 
-    it('should return empty array when no matches', async () => {
+    it('should return empty result when no matches', async () => {
       const cave = await createCave({ fileSystem: fs });
-      const results = await cave.notes.search('xyznonexistent');
+      const result = await cave.notes.search('xyznonexistent');
 
-      expect(results).toHaveLength(0);
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
+      expect(result.hasMore).toBe(false);
+    });
+
+    it('should support pagination for search results', async () => {
+      const cave = await createCave({ fileSystem: fs });
+
+      // Search for 'note' which matches multiple files
+      const allResults = await cave.notes.search('note');
+      const totalMatches = allResults.total;
+
+      // Get first page
+      const page1 = await cave.notes.search('note', { limit: 2 });
+      expect(page1.items).toHaveLength(2);
+      expect(page1.total).toBe(totalMatches);
+      expect(page1.hasMore).toBe(totalMatches > 2);
+
+      if (page1.hasMore) {
+        // Get second page using cursor
+        const page2 = await cave.notes.search('note', { cursor: page1.nextCursor, limit: 2 });
+        expect(page2.items.length).toBeGreaterThan(0);
+        expect(page2.total).toBe(totalMatches);
+      }
     });
   });
 

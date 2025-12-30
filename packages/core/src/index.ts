@@ -12,6 +12,9 @@ export type {
   ICave,
   INotesNamespace,
   ITypedNotesNamespace,
+  // Pagination types
+  PaginationOptions,
+  PaginatedResult,
   // Metadata types
   Position,
   Link,
