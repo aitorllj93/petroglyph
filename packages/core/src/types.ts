@@ -356,6 +356,11 @@ export interface CaveOptions {
    * @default false
    */
   autoRefresh?: boolean;
+  /**
+   * Optional metadata extractors for extracting extended metadata from files.
+   * Each extractor can support specific file types and provide custom metadata.
+   */
+  metadataExtractors?: IMetadataExtractor[];
 }
 
 /**
@@ -463,12 +468,213 @@ export interface INotesNamespace {
   typed<T>(schema: ZodType<T>): ITypedNotesNamespace<T>;
 }
 
+// ============================================
+// File Types
+// ============================================
+
+/**
+ * Represents a non-markdown file in the cave (PDFs, images, etc.)
+ */
+export interface CaveFile {
+  /** Unique identifier - relative path from cave root */
+  id: string;
+  /** Name with extension: "document.pdf" */
+  name: string;
+  /** Full path relative to cave root */
+  path: string;
+  /** File extension without dot: "pdf", "png", etc. */
+  extension: string;
+  /** MIME type: "application/pdf", "image/png", etc. */
+  mimeType: string;
+  /** File size in bytes */
+  size: number;
+  /** File creation timestamp */
+  createdAt: Date;
+  /** File modification timestamp */
+  modifiedAt: Date;
+  /** Extracted metadata */
+  metadata: FileMetadata;
+}
+
+/**
+ * Basic metadata that can be extracted without external dependencies
+ */
+export interface BasicFileMetadata {
+  /** Image width in pixels (for images) */
+  width?: number;
+  /** Image height in pixels (for images) */
+  height?: number;
+  /** Duration in seconds (for audio/video) */
+  duration?: number;
+  /** Number of pages (for PDFs) */
+  pages?: number;
+}
+
+/**
+ * Complete file metadata including basic and extended data
+ */
+export interface FileMetadata {
+  /** Basic metadata extracted from file */
+  basic: BasicFileMetadata;
+  /** Extended metadata from custom extractors */
+  extended?: Record<string, unknown>;
+}
+
+/**
+ * Interface for custom metadata extractors
+ */
+export interface IMetadataExtractor {
+  /**
+   * Check if this extractor supports a given file extension
+   * @param extension - File extension without dot
+   */
+  supports(extension: string): boolean;
+
+  /**
+   * Extract metadata from a file
+   * @param path - File path
+   * @param content - File content as binary
+   */
+  extract(path: string, content: Uint8Array): Promise<Record<string, unknown>>;
+}
+
+/**
+ * Options for getting a file
+ */
+export interface GetFileOptions {
+  /**
+   * Reference file path for nearest resolution.
+   * When provided, resolves ambiguous file names relative to this path.
+   */
+  nearest?: string;
+}
+
+/**
+ * Options for searching files
+ */
+export interface FileSearchOptions {
+  /** Search only in filenames */
+  filenameOnly?: boolean;
+  /** Search only in path */
+  pathOnly?: boolean;
+  /** Case-sensitive search (default: false) */
+  caseSensitive?: boolean;
+  /** Filter by file extension(s) */
+  extensions?: string[];
+}
+
+/**
+ * A match location within the file name or path
+ */
+export interface FileSearchMatch {
+  /** The matching text snippet */
+  text: string;
+  /** Start index in the source text */
+  start: number;
+  /** End index in the source text */
+  end: number;
+  /** Where the match was found */
+  field: 'filename' | 'path' | 'metadata';
+}
+
+/**
+ * A file wrapped with search result metadata
+ */
+export interface FileSearchResult {
+  /** The matched file */
+  file: CaveFile;
+  /** Relevance score (1.0 for simple matching) */
+  score: number;
+  /** Text matches for the search term */
+  matches: FileSearchMatch[];
+}
+
+/**
+ * Content result from reading a file
+ */
+export interface FileContent {
+  /** Binary content */
+  data: Uint8Array;
+  /** Text content (only for text files) */
+  text?: string;
+  /** Whether the file is a text file */
+  isText: boolean;
+}
+
+/**
+ * Files namespace providing operations for non-markdown files
+ */
+export interface IFilesNamespace {
+  /**
+   * List all non-markdown files in the cave
+   * @param options - Pagination options
+   */
+  listAll(options?: PaginationOptions): Promise<PaginatedResult<CaveFile>>;
+
+  /**
+   * Get a file by ID (path or name)
+   * @param id - File identifier
+   * @param options - Get options
+   */
+  get(id: string, options?: GetFileOptions): Promise<CaveFile>;
+
+  /**
+   * Search files by term (searches in filename, path, and metadata)
+   * @param term - Search term
+   * @param options - Search and pagination options
+   * @returns Paginated search results with score and matches
+   */
+  search(
+    term: string,
+    options?: FileSearchOptions & PaginationOptions
+  ): Promise<PaginatedResult<FileSearchResult>>;
+
+  /**
+   * Get file content as a stream (for large files)
+   * @param file - File to stream
+   * @returns ReadableStream of file content
+   */
+  stream(file: CaveFile): Promise<ReadableStream<Uint8Array>>;
+
+  /**
+   * Get file content
+   * @param file - File to read
+   * @returns File content with binary data and optional text
+   */
+  content(file: CaveFile): Promise<FileContent>;
+
+  /**
+   * Delete a file
+   * @param id - File identifier
+   */
+  delete(id: string): Promise<void>;
+
+  /**
+   * Copy a file to a new location
+   * @param id - Source file identifier
+   * @param dest - Destination path
+   * @returns The copied file
+   */
+  copy(id: string, dest: string): Promise<CaveFile>;
+
+  /**
+   * Move a file to a new location
+   * @param id - Source file identifier
+   * @param dest - Destination path
+   * @returns The moved file
+   */
+  move(id: string, dest: string): Promise<CaveFile>;
+}
+
 /**
  * The main Cave interface providing access to all namespaces
  */
 export interface ICave {
   /** Notes namespace for markdown file operations */
   notes: INotesNamespace;
+
+  /** Files namespace for non-markdown file operations */
+  files: IFilesNamespace;
 
   /**
    * Refresh the internal note index.
@@ -477,7 +683,6 @@ export interface ICave {
   refresh(): Promise<void>;
 
   // Future namespaces:
-  // files: IFilesNamespace;
   // bases: IBasesNamespace;
   // canvases: ICanvasesNamespace;
 }

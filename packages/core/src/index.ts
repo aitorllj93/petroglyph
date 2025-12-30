@@ -31,6 +31,17 @@ export type {
   Block,
   Section,
   NoteMetadata,
+  // File types
+  CaveFile,
+  FileMetadata,
+  BasicFileMetadata,
+  IFilesNamespace,
+  IMetadataExtractor,
+  GetFileOptions,
+  FileSearchOptions,
+  FileSearchMatch,
+  FileSearchResult,
+  FileContent,
 } from './types';
 
 // Errors
@@ -42,6 +53,10 @@ export {
   RendererNotConfiguredError,
   InvalidNotePathError,
   AmbiguousNoteError,
+  // File errors
+  FileNotFoundError,
+  FileExistsError,
+  AmbiguousFileError,
 } from './errors';
 
 // Utilities (exported for advanced usage)
@@ -50,5 +65,10 @@ export {
   serializeFrontmatter,
   parseNoteId,
   normalizePath,
+  // File utilities
+  getExtension,
+  getMimeType,
+  isTextFile,
+  getFileType,
 } from './utils';
 

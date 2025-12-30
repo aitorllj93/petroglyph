@@ -90,3 +90,50 @@ export class AmbiguousNoteError extends PetroglyphError {
   }
 }
 
+// ============================================
+// File Errors
+// ============================================
+
+/**
+ * Thrown when a file is not found
+ */
+export class FileNotFoundError extends PetroglyphError {
+  readonly fileId: string;
+
+  constructor(fileId: string) {
+    super(`File not found: ${fileId}`);
+    this.name = 'FileNotFoundError';
+    this.fileId = fileId;
+  }
+}
+
+/**
+ * Thrown when a file already exists and overwrite is not enabled
+ */
+export class FileExistsError extends PetroglyphError {
+  readonly filePath: string;
+
+  constructor(filePath: string) {
+    super(`File already exists: ${filePath}`);
+    this.name = 'FileExistsError';
+    this.filePath = filePath;
+  }
+}
+
+/**
+ * Thrown when multiple files match an ambiguous identifier
+ */
+export class AmbiguousFileError extends PetroglyphError {
+  readonly fileId: string;
+  readonly matches: string[];
+
+  constructor(fileId: string, matches: string[]) {
+    super(
+      `Ambiguous file identifier "${fileId}" matches multiple files: ${matches.join(', ')}. Use a more specific path or the 'nearest' option.`
+    );
+    this.name = 'AmbiguousFileError';
+    this.fileId = fileId;
+    this.matches = matches;
+  }
+}
+
