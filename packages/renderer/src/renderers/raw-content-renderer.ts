@@ -1,5 +1,7 @@
 import type { IRenderer, RenderOptions, RenderResult, RenderMetadata } from '../types';
 import { FrontmatterParseError } from '../errors';
+import { parseYaml } from '@petroglyph/utils/yaml';
+
 
 /**
  * Regular expression to match YAML frontmatter at the start of content.
@@ -36,7 +38,7 @@ export class RawContentRenderer implements IRenderer {
   private readonly frontmatterParser: (raw: string) => Record<string, unknown>;
 
   constructor(options?: RawContentRendererOptions) {
-    this.frontmatterParser = options?.frontmatterParser ?? this.defaultFrontmatterParser;
+    this.frontmatterParser = options?.frontmatterParser ?? parseYaml;
   }
 
   /**
@@ -110,139 +112,6 @@ export class RawContentRenderer implements IRenderer {
         error instanceof Error ? error : undefined
       );
     }
-  }
-
-  /**
-   * Default YAML frontmatter parser.
-   * Parses simple key: value pairs, supporting:
-   * - Strings (quoted and unquoted)
-   * - Numbers
-   * - Booleans
-   * - Arrays (inline and multiline)
-   * - Null values
-   */
-  private defaultFrontmatterParser(raw: string): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    const lines = raw.split(/\r?\n/);
-
-    let currentKey: string | null = null;
-    let currentArray: unknown[] | null = null;
-
-    for (const line of lines) {
-      // Skip empty lines
-      if (line.trim() === '') continue;
-
-      // Check for array item (starts with -)
-      const arrayItemMatch = line.match(/^(\s*)-\s*(.*)$/);
-      if (arrayItemMatch && currentKey && currentArray) {
-        const value = this.parseValue(arrayItemMatch[2]!.trim());
-        currentArray.push(value);
-        continue;
-      }
-
-      // Check for key: value pair
-      const keyValueMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_-]*):\s*(.*)$/);
-      if (keyValueMatch) {
-        // Save previous array if exists
-        if (currentKey && currentArray) {
-          result[currentKey] = currentArray;
-          currentArray = null;
-        }
-
-        currentKey = keyValueMatch[1]!;
-        const rawValue = keyValueMatch[2]!.trim();
-
-        // Check for inline array
-        if (rawValue.startsWith('[') && rawValue.endsWith(']')) {
-          const arrayContent = rawValue.slice(1, -1);
-          result[currentKey] = this.parseInlineArray(arrayContent);
-          currentKey = null;
-        } else if (rawValue === '') {
-          // Start of multiline array or empty value
-          currentArray = [];
-        } else {
-          result[currentKey] = this.parseValue(rawValue);
-          currentKey = null;
-        }
-      }
-    }
-
-    // Save final array if exists
-    if (currentKey && currentArray) {
-      result[currentKey] = currentArray;
-    }
-
-    return result;
-  }
-
-  /**
-   * Parse a single YAML value
-   */
-  private parseValue(value: string): unknown {
-    // Null
-    if (value === 'null' || value === '~' || value === '') {
-      return null;
-    }
-
-    // Boolean
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-
-    // Quoted string
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      return value.slice(1, -1);
-    }
-
-    // Number
-    const num = Number(value);
-    if (!isNaN(num) && value !== '') {
-      return num;
-    }
-
-    // Plain string
-    return value;
-  }
-
-  /**
-   * Parse an inline YAML array like [a, b, c]
-   */
-  private parseInlineArray(content: string): unknown[] {
-    if (content.trim() === '') return [];
-
-    const items: unknown[] = [];
-    let current = '';
-    let inQuotes = false;
-    let quoteChar = '';
-    let depth = 0;
-
-    for (const char of content) {
-      if ((char === '"' || char === "'") && depth === 0) {
-        if (!inQuotes) {
-          inQuotes = true;
-          quoteChar = char;
-        } else if (char === quoteChar) {
-          inQuotes = false;
-        }
-        current += char;
-      } else if (char === '[') {
-        depth++;
-        current += char;
-      } else if (char === ']') {
-        depth--;
-        current += char;
-      } else if (char === ',' && !inQuotes && depth === 0) {
-        items.push(this.parseValue(current.trim()));
-        current = '';
-      } else {
-        current += char;
-      }
-    }
-
-    if (current.trim()) {
-      items.push(this.parseValue(current.trim()));
-    }
-
-    return items;
   }
 }
 

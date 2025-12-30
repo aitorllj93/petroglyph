@@ -5,6 +5,7 @@ import remarkRehype from 'remark-rehype';
 import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
+import { parseYaml } from '@petroglyph/utils/yaml';
 
 import type {
   IConfigurableRenderer,
@@ -230,7 +231,7 @@ export class RemarkRenderer implements IConfigurableRenderer {
     const contentWithoutFrontmatter = content.slice(match[0].length);
 
     try {
-      const parsed = this.parseYaml(rawFrontmatter);
+      const parsed = parseYaml(rawFrontmatter);
       return {
         content: contentWithoutFrontmatter,
         frontmatter: parsed,
@@ -243,106 +244,6 @@ export class RemarkRenderer implements IConfigurableRenderer {
         error instanceof Error ? error : undefined
       );
     }
-  }
-
-  /**
-   * Simple YAML parser for frontmatter
-   */
-  private parseYaml(raw: string): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    const lines = raw.split(/\r?\n/);
-
-    let currentKey: string | null = null;
-    let currentArray: unknown[] | null = null;
-
-    for (const line of lines) {
-      if (line.trim() === '') continue;
-
-      const arrayItemMatch = line.match(/^(\s*)-\s*(.*)$/);
-      if (arrayItemMatch && currentKey && currentArray) {
-        const value = this.parseYamlValue(arrayItemMatch[2]!.trim());
-        currentArray.push(value);
-        continue;
-      }
-
-      const keyValueMatch = line.match(/^([a-zA-Z_][a-zA-Z0-9_-]*):\s*(.*)$/);
-      if (keyValueMatch) {
-        if (currentKey && currentArray) {
-          result[currentKey] = currentArray;
-          currentArray = null;
-        }
-
-        currentKey = keyValueMatch[1]!;
-        const rawValue = keyValueMatch[2]!.trim();
-
-        if (rawValue.startsWith('[') && rawValue.endsWith(']')) {
-          const arrayContent = rawValue.slice(1, -1);
-          result[currentKey] = this.parseInlineArray(arrayContent);
-          currentKey = null;
-        } else if (rawValue === '') {
-          currentArray = [];
-        } else {
-          result[currentKey] = this.parseYamlValue(rawValue);
-          currentKey = null;
-        }
-      }
-    }
-
-    if (currentKey && currentArray) {
-      result[currentKey] = currentArray;
-    }
-
-    return result;
-  }
-
-  private parseYamlValue(value: string): unknown {
-    if (value === 'null' || value === '~' || value === '') return null;
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      return value.slice(1, -1);
-    }
-    const num = Number(value);
-    if (!isNaN(num) && value !== '') return num;
-    return value;
-  }
-
-  private parseInlineArray(content: string): unknown[] {
-    if (content.trim() === '') return [];
-    const items: unknown[] = [];
-    let current = '';
-    let inQuotes = false;
-    let quoteChar = '';
-    let depth = 0;
-
-    for (const char of content) {
-      if ((char === '"' || char === "'") && depth === 0) {
-        if (!inQuotes) {
-          inQuotes = true;
-          quoteChar = char;
-        } else if (char === quoteChar) {
-          inQuotes = false;
-        }
-        current += char;
-      } else if (char === '[') {
-        depth++;
-        current += char;
-      } else if (char === ']') {
-        depth--;
-        current += char;
-      } else if (char === ',' && !inQuotes && depth === 0) {
-        items.push(this.parseYamlValue(current.trim()));
-        current = '';
-      } else {
-        current += char;
-      }
-    }
-
-    if (current.trim()) {
-      items.push(this.parseYamlValue(current.trim()));
-    }
-
-    return items;
   }
 
   /**

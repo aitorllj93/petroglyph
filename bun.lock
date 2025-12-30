@@ -76,6 +76,7 @@
       "name": "@petroglyph/renderer",
       "version": "0.1.0",
       "dependencies": {
+        "@petroglyph/utils": "*",
         "hast-util-to-string": "^3.0.0",
         "rehype-raw": "^7.0.0",
         "rehype-sanitize": "^6.0.0",
