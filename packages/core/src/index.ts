@@ -1,0 +1,35 @@
+// Main API
+export { createCave } from './cave';
+
+// Types
+export type {
+  Note,
+  CaveOptions,
+  GetNoteOptions,
+  SearchOptions,
+  CreateNoteOptions,
+  UpdateNoteOptions,
+  ICave,
+  INotesNamespace,
+  ITypedNotesNamespace,
+} from './types';
+
+// Errors
+export {
+  PetroglyphError,
+  NoteNotFoundError,
+  NoteExistsError,
+  InvalidFrontmatterError,
+  RendererNotConfiguredError,
+  InvalidNotePathError,
+  AmbiguousNoteError,
+} from './errors';
+
+// Utilities (exported for advanced usage)
+export {
+  parseFrontmatter,
+  serializeFrontmatter,
+  parseNoteId,
+  normalizePath,
+} from './utils';
+
