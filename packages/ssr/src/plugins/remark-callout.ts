@@ -112,7 +112,19 @@ function getCalloutIcon(
 }
 
 /**
+ * Escape HTML special characters
+ */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
  * Convert blockquote children to HTML content (simplified)
+ * Converts line breaks within paragraphs to <br> tags for proper rendering
  */
 function contentToHtml(children: Blockquote['children'], skipFirst: boolean): string {
   const nodes = skipFirst ? children.slice(1) : children;
@@ -123,7 +135,10 @@ function contentToHtml(children: Blockquote['children'], skipFirst: boolean): st
     if (node.type === 'paragraph') {
       const textContent = node.children
         .map(child => {
-          if (child.type === 'text') return (child as Text).value;
+          if (child.type === 'text') {
+            // Escape HTML and convert newlines to <br>
+            return escapeHtml((child as Text).value).replace(/\n/g, '<br>\n');
+          }
           if (child.type === 'html') return (child as unknown as Html).value;
           return '';
         })
@@ -194,12 +209,15 @@ export const remarkCallout: Plugin<[RemarkCalloutOptions?], Root> = (options = {
 
       // Handle remaining text in first paragraph
       if (remainingFirstLine.trim()) {
-        contentHtml += `<p>${remainingFirstLine}</p>\n`;
+        const escapedContent = escapeHtml(remainingFirstLine).replace(/\n/g, '<br>\n');
+        contentHtml += `<p>${escapedContent}</p>\n`;
       } else if (para.children.length > 1) {
         // Handle other children in first paragraph
         const restContent = (para.children.slice(1) as Text[])
           .map(child => {
-            if (child.type === 'text') return child.value;
+            if (child.type === 'text') {
+              return escapeHtml(child.value).replace(/\n/g, '<br>\n');
+            }
             return '';
           })
           .join('');
