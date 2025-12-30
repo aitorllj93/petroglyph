@@ -33,7 +33,7 @@
         "@petroglyph/fs": "^0.1.0",
         "@petroglyph/renderer": "^0.1.0",
         "@petroglyph/search": "^0.1.0",
-        "yaml": "^2.7.0",
+        "@petroglyph/utils": "^0.1.0",
       },
       "devDependencies": {
         "@petroglyph/typescript-config": "*",
@@ -106,6 +106,17 @@
       "version": "0.0.0",
       "devDependencies": {
         "vitest": "^3.2.4",
+      },
+    },
+    "packages/utils": {
+      "name": "@petroglyph/utils",
+      "version": "0.1.0",
+      "dependencies": {
+        "yaml": "^2.7.0",
+      },
+      "devDependencies": {
+        "@petroglyph/typescript-config": "*",
+        "typescript": "latest",
       },
     },
     "packages/vitest-config": {
@@ -401,6 +412,8 @@
     "@petroglyph/search": ["@petroglyph/search@workspace:packages/search"],
 
     "@petroglyph/typescript-config": ["@petroglyph/typescript-config@workspace:packages/typescript-config"],
+
+    "@petroglyph/utils": ["@petroglyph/utils@workspace:packages/utils"],
 
     "@petroglyph/vitest-config": ["@petroglyph/vitest-config@workspace:packages/vitest-config"],
 
@@ -1541,6 +1554,8 @@
     "@petroglyph/renderer/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@petroglyph/search/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+
+    "@petroglyph/utils/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@petroglyph/vitest-config/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

@@ -3,7 +3,8 @@ import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petrog
 import type { ISearchEngine } from '@petroglyph/search';
 import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace, IBasesNamespace } from './types';
 import { NotesNamespace, NoteChangeCallback, FilesNamespace, BasesNamespace } from './namespaces';
-import { NoteIndex, parseFrontmatter } from './utils';
+import { NoteIndex } from './utils';
+import { parseFrontmatter } from '@petroglyph/utils/frontmatter';
 
 /**
  * Check if a renderer is configurable (has the configure method)

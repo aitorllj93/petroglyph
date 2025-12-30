@@ -1,0 +1,62 @@
+{
+  "name": "@petroglyph/utils",
+  "version": "0.1.0",
+  "description": "Utilities for Petroglyph.",
+  "type": "module",
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/utils"
+  },
+  "keywords": [
+    "pkm",
+    "obsidian",
+    "utils",
+    "yaml",
+    "frontmatter",
+    "path-resolver",
+    "markdown",
+    "metadata-extractor",
+    "note-index",
+    "pagination",
+    "file-utils",
+    "base-utils"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "dev": "bunup --watch",
+    "build": "bunup",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./yaml": {
+      "types": "./dist/yaml.d.ts",
+      "default": "./dist/yaml.js"
+    },
+    "./frontmatter": {
+      "types": "./dist/frontmatter.d.ts",
+      "default": "./dist/frontmatter.js"
+    }
+  },
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@petroglyph/typescript-config": "*",
+    "typescript": "latest"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
+

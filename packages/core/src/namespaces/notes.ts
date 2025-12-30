@@ -1,6 +1,7 @@
 import type { IFileSystem, DirEntry } from '@petroglyph/fs';
 import type { IRenderer, RenderResult } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
+import { parseFrontmatter, serializeFrontmatter } from '@petroglyph/utils/frontmatter';
 import type { ZodType } from 'zod';
 import type {
   Note,
@@ -22,8 +23,6 @@ import {
   RendererNotConfiguredError,
 } from '../errors';
 import {
-  parseFrontmatter,
-  serializeFrontmatter,
   parseNoteId,
   normalizePath,
   dirname,

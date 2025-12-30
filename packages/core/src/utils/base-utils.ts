@@ -1,4 +1,5 @@
-import { parse as parseYaml } from 'yaml';
+import { parseYaml } from '@petroglyph/utils/yaml';
+
 import type {
   Base,
   BaseView,
@@ -40,12 +41,12 @@ export function getBaseName(path: string): string {
 export function normalizeBasePath(path: string): string {
   // Remove leading slashes
   let normalized = path.replace(/^\/+/, '');
-  
+
   // Ensure .base extension
   if (!normalized.toLowerCase().endsWith('.base')) {
     normalized += '.base';
   }
-  
+
   return normalized;
 }
 
@@ -68,7 +69,7 @@ export function parseBaseYaml(
   path: string
 ): Omit<Base, 'id' | 'name' | 'path' | 'createdAt' | 'modifiedAt' | 'rawContent'> {
   let parsed: RawBaseData;
-  
+
   try {
     parsed = parseYaml(content) as RawBaseData;
   } catch (error) {
@@ -81,13 +82,13 @@ export function parseBaseYaml(
 
   // Parse views
   const views = parseViews(parsed.views, path);
-  
+
   // Parse filters
   const filters = parsed.filters ? parseFilter(parsed.filters, path) : undefined;
-  
+
   // Parse properties
   const properties = parseProperties(parsed.properties);
-  
+
   // Parse formulas
   const formulas = parsed.formulas;
 
@@ -213,7 +214,7 @@ function parseGroupBy(raw: unknown): BaseGroupBy | undefined {
   }
 
   const groupBy = raw as Record<string, unknown>;
-  
+
   if (typeof groupBy.property !== 'string') {
     return undefined;
   }
@@ -315,7 +316,7 @@ function parseProperties(
   }
 
   const result: Record<string, BaseProperty> = {};
-  
+
   for (const [key, value] of Object.entries(raw)) {
     if (value && typeof value === 'object') {
       result[key] = {

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { parseFrontmatter, serializeFrontmatter } from '../utils/frontmatter';
-import { InvalidFrontmatterError } from '../errors';
+import { parseFrontmatter, serializeFrontmatter } from '../frontmatter';
 
 describe('Frontmatter Utilities', () => {
   describe('parseFrontmatter()', () => {
@@ -235,7 +234,13 @@ author: John Doe
 
       const result = serializeFrontmatter(frontmatter, 'Content');
 
-      expect(result).toContain('tags: ["one", "two", "three"]');
+      expect(result).toContain(`---
+tags:
+  - one
+  - two
+  - three
+---
+Content`);
     });
 
     it('should serialize null values', () => {

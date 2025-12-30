@@ -90,8 +90,6 @@ export {
 
 // Utilities (exported for advanced usage)
 export {
-  parseFrontmatter,
-  serializeFrontmatter,
   parseNoteId,
   normalizePath,
   // File utilities
