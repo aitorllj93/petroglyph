@@ -12,6 +12,19 @@ export type {
   ICave,
   INotesNamespace,
   ITypedNotesNamespace,
+  // Metadata types
+  Position,
+  Link,
+  Embed,
+  Tag,
+  Heading,
+  Footnote,
+  FootnoteRef,
+  ReferenceLink,
+  ListItem,
+  Block,
+  Section,
+  NoteMetadata,
 } from './types';
 
 // Errors

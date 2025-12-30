@@ -4,6 +4,13 @@ export type {
   RenderMetadata,
   RenderResult,
   IRenderer,
+  // ServerSideRenderer types
+  ResolvedLink,
+  ResolvedEmbed,
+  LinkResolver,
+  EmbedResolver,
+  ServerSideRendererOptions,
+  CalloutConfig,
 } from './types';
 
 // Errors
@@ -17,4 +24,21 @@ export {
 // Renderers
 export { RawContentRenderer } from './renderers/raw-content-renderer';
 export type { RawContentRendererOptions } from './renderers/raw-content-renderer';
+
+export { ServerSideRenderer } from './renderers/server-side-renderer';
+
+// Plugins
+export {
+  remarkWikilink,
+  remarkEmbed,
+  remarkCallout,
+  remarkHighlight,
+} from './plugins';
+export type {
+  RemarkWikilinkOptions,
+  RemarkEmbedOptions,
+  RemarkCalloutOptions,
+  CalloutTypeConfig,
+  RemarkHighlightOptions,
+} from './plugins';
 

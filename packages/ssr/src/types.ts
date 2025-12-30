@@ -81,3 +81,111 @@ export interface IRenderer {
   renderSync(content: string, options?: RenderOptions): RenderResult;
 }
 
+// ============================================
+// ServerSideRenderer Types
+// ============================================
+
+/**
+ * Result of resolving a WikiLink
+ */
+export interface ResolvedLink {
+  /** The href for the link (URL or path) */
+  href: string;
+  /** Whether the linked note/file exists */
+  exists: boolean;
+  /** Optional title for the link */
+  title?: string;
+  /** CSS classes to add to the link */
+  className?: string;
+}
+
+/**
+ * Result of resolving an embedded WikiLink
+ */
+export interface ResolvedEmbed {
+  /** Type of embedded content */
+  type: 'image' | 'audio' | 'video' | 'note' | 'pdf' | 'unknown';
+  /** Source URL or path */
+  src: string;
+  /** Whether the embedded file exists */
+  exists: boolean;
+  /** For note embeds: the rendered HTML content */
+  content?: string;
+  /** Alt text for images */
+  alt?: string;
+  /** Optional title */
+  title?: string;
+  /** Width (for images/videos) */
+  width?: number;
+  /** Height (for images/videos) */
+  height?: number;
+}
+
+/**
+ * Function to resolve WikiLinks to their final URLs
+ */
+export type LinkResolver = (
+  link: string,
+  sourcePath?: string
+) => ResolvedLink | null;
+
+/**
+ * Function to resolve embedded WikiLinks
+ */
+export type EmbedResolver = (
+  embed: string,
+  sourcePath?: string
+) => ResolvedEmbed | null;
+
+/**
+ * Options for the ServerSideRenderer
+ */
+export interface ServerSideRendererOptions {
+  /**
+   * Function to resolve WikiLinks
+   * If not provided, links are rendered as-is without resolution
+   */
+  linkResolver?: LinkResolver;
+
+  /**
+   * Function to resolve embedded content
+   * If not provided, embeds are rendered as-is without resolution
+   */
+  embedResolver?: EmbedResolver;
+
+  /**
+   * Whether to sanitize the output HTML
+   * @default true
+   */
+  sanitize?: boolean;
+
+  /**
+   * Enable GitHub Flavored Markdown features
+   * @default true
+   */
+  gfm?: boolean;
+
+  /**
+   * Base path for relative links
+   */
+  basePath?: string;
+
+  /**
+   * CSS class prefix for generated elements
+   * @default 'obsidian'
+   */
+  classPrefix?: string;
+}
+
+/**
+ * Callout type configuration
+ */
+export interface CalloutConfig {
+  /** Icon to display (e.g., 'info', 'warning') */
+  icon?: string;
+  /** Default title if none provided */
+  defaultTitle?: string;
+  /** CSS class for styling */
+  className?: string;
+}
+

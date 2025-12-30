@@ -27,6 +27,7 @@ import {
   isMarkdownFile,
   contentMatches,
   filenameMatches,
+  extractMetadata,
 } from '../utils';
 import { TypedNotesNamespace } from './typed-notes';
 
@@ -222,6 +223,7 @@ export class NotesNamespace implements INotesNamespace {
     const rawContent = await this.fs.readTextFile(path);
     const stat = await this.fs.stat(path);
     const { frontmatter, content } = parseFrontmatter(rawContent);
+    const metadata = extractMetadata(content, frontmatter);
 
     return {
       id: path,
@@ -232,6 +234,7 @@ export class NotesNamespace implements INotesNamespace {
       rawContent,
       createdAt: stat.createdAt,
       modifiedAt: stat.modifiedAt,
+      metadata,
     };
   }
 
