@@ -319,6 +319,32 @@ describe('ServerSideRenderer', () => {
       // HINT is an alias for TIP
       expect(result.content).toContain('obsidian-callout-tip');
     });
+
+    it('should handle callout with metadata (pipe syntax)', async () => {
+      const content = '> [!QUOTE|badge]\n> This is a quote with metadata.';
+      const result = await unsanitizedRenderer.render(content);
+
+      expect(result.content).toContain('obsidian-callout-quote');
+      expect(result.content).toContain('data-callout-metadata="badge"');
+    });
+
+    it('should handle callout with metadata and title', async () => {
+      const content = '> [!WARNING|urgent] Important Warning\n> Please read carefully.';
+      const result = await unsanitizedRenderer.render(content);
+
+      expect(result.content).toContain('obsidian-callout-warning');
+      expect(result.content).toContain('data-callout-metadata="urgent"');
+      expect(result.content).toContain('Important Warning');
+    });
+
+    it('should handle foldable callout with metadata', async () => {
+      const content = '> [!NOTE|custom]+ Custom Note\n> Expandable content.';
+      const result = await unsanitizedRenderer.render(content);
+
+      expect(result.content).toContain('<details');
+      expect(result.content).toContain('data-callout-metadata="custom"');
+      expect(result.content).toContain('open');
+    });
   });
 
   describe('Highlights', () => {

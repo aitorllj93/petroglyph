@@ -49,26 +49,29 @@ const DEFAULT_CALLOUT_TYPES: Record<string, CalloutTypeConfig> = {
 
 /**
  * Parse a callout header line
- * Format: [!TYPE] or [!TYPE] Title or [!TYPE]+ Title (collapsible open) or [!TYPE]- Title (collapsible closed)
+ * Format: [!TYPE] or [!TYPE|metadata] or [!TYPE] Title or [!TYPE]+ Title (collapsible open) or [!TYPE]- Title (collapsible closed)
  */
 interface ParsedCallout {
   type: string;
+  metadata?: string;
   title?: string;
   foldable: boolean;
   defaultOpen: boolean;
 }
 
 function parseCalloutHeader(text: string): ParsedCallout | null {
-  // Match [!type] with optional +/- and title
-  const match = text.match(/^\[!([a-zA-Z]+)\]([+-])?\s*(.*)?$/);
+  // Match [!type] with optional |metadata, optional +/- and title
+  // Examples: [!NOTE], [!QUOTE|badge], [!TIP]+ Pro Tip, [!WARNING|urgent]- Important
+  const match = text.match(/^\[!([a-zA-Z]+)(?:\|([^\]]+))?\]([+-])?\s*(.*)?$/);
 
   if (!match) return null;
 
   return {
     type: match[1]!.toLowerCase(),
-    title: match[3]?.trim() || undefined,
-    foldable: match[2] !== undefined,
-    defaultOpen: match[2] === '+',
+    metadata: match[2]?.trim() || undefined,
+    title: match[4]?.trim() || undefined,
+    foldable: match[3] !== undefined,
+    defaultOpen: match[3] === '+',
   };
 }
 
@@ -212,10 +215,11 @@ export const remarkCallout: Plugin<[RemarkCalloutOptions?], Root> = (options = {
 
       // Build the final HTML
       let html: string;
+      const metadataAttr = parsed.metadata ? ` data-callout-metadata="${parsed.metadata}"` : '';
 
       if (parsed.foldable) {
         const openAttr = parsed.defaultOpen ? ' open' : '';
-        html = `<details class="${classes.join(' ')}" data-callout="${resolvedType}"${openAttr}>
+        html = `<details class="${classes.join(' ')}" data-callout="${resolvedType}"${metadataAttr}${openAttr}>
   <summary class="${classPrefix}-callout-title">
     <span class="${classPrefix}-callout-icon" data-icon="${icon}"></span>
     <span class="${classPrefix}-callout-title-text">${title}</span>
@@ -225,7 +229,7 @@ export const remarkCallout: Plugin<[RemarkCalloutOptions?], Root> = (options = {
   </div>
 </details>`;
       } else {
-        html = `<div class="${classes.join(' ')}" data-callout="${resolvedType}">
+        html = `<div class="${classes.join(' ')}" data-callout="${resolvedType}"${metadataAttr}>
   <div class="${classPrefix}-callout-title">
     <span class="${classPrefix}-callout-icon" data-icon="${icon}"></span>
     <span class="${classPrefix}-callout-title-text">${title}</span>

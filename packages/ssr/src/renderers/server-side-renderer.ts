@@ -45,6 +45,7 @@ const obsidianSanitizeSchema = {
       'dataHeading',
       'dataBlock',
       'dataCallout',
+      'dataCalloutMetadata',
       'dataIcon',
     ],
     // Override 'a' to allow any className (default schema restricts to specific values)
@@ -66,6 +67,7 @@ const obsidianSanitizeSchema = {
       'dataHeading',
       'dataBlock',
       'dataCallout',
+      'dataCalloutMetadata',
     ],
     span: [
       'className',
@@ -81,7 +83,7 @@ const obsidianSanitizeSchema = {
     audio: ['className', 'controls', 'src'],
     video: ['className', 'controls', 'src', 'width', 'height'],
     iframe: ['className', 'src', 'type', 'width', 'height'],
-    details: ['open', 'className', 'dataCallout'],
+    details: ['open', 'className', 'dataCallout', 'dataCalloutMetadata'],
     summary: ['className'],
     mark: ['className'],
   },
