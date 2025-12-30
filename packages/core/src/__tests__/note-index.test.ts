@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { VirtualFileSystem } from '@petroglyph/fs';
 import { NoteIndex } from '../utils/note-index';
 

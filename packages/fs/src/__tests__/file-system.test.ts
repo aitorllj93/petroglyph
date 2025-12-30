@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -96,7 +96,7 @@ describe('LocalFileSystem - Specific Tests', () => {
     });
 
     it('should stop watching when close is called', async () => {
-      const callback = vi.fn();
+      const callback = mock(() => {});
       const watcher = adapter.watch('.', callback);
 
       watcher.close();

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { BM25SearchEngine } from '../bm25-engine';
 import type { SearchDocument } from '../types';
 

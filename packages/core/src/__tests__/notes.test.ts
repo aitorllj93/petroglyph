@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { VirtualFileSystem } from '@petroglyph/fs';
 import { RawContentRenderer, RemarkRenderer } from '@petroglyph/renderer';
 import { createCave } from '../cave';

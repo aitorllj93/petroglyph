@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { parseFrontmatter, serializeFrontmatter } from '../utils/frontmatter';
 import { InvalidFrontmatterError } from '../errors';
 

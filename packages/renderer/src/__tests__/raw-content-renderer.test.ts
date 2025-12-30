@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { RawContentRenderer } from '../renderers/raw-content-renderer';
 import { FrontmatterParseError } from '../errors';
 

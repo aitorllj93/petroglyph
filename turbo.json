@@ -18,9 +18,9 @@
       "persistent": true
     },
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.config.ts"],
-      "dependsOn": ["transit", "@petroglyph/vitest-config#build"],
-      "outputs": ["coverage.json"]
+      "inputs": ["$TURBO_DEFAULT$"],
+      "dependsOn": ["transit"],
+      "outputs": []
     },
     "transit": {
       "dependsOn": ["^transit"]

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { z } from 'zod';
 import { VirtualFileSystem } from '@petroglyph/fs';
 import { createCave } from '../cave';
