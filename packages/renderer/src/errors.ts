@@ -32,7 +32,7 @@ export class FrontmatterParseError extends RenderError {
   constructor(
     message: string,
     public readonly rawFrontmatter?: string,
-    public readonly cause?: Error
+    public readonly cause: Error | undefined = undefined
   ) {
     super(message);
     this.name = 'FrontmatterParseError';

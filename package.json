@@ -7,7 +7,7 @@
     "test:projects:watch": "bun test --watch",
     "view-report": "turbo run view-report",
     "build": "turbo run build",
-    "publish:packages": "turbo run build && npm publish --workspace=@petroglyph/core --workspace=@petroglyph/fs --workspace=@petroglyph/renderer --workspace=@petroglyph/search --workspace=@petroglyph/vitest-config"
+    "publish:packages": "turbo run build && npm publish --workspace=@petroglyph/core --workspace=@petroglyph/fs --workspace=@petroglyph/renderer --workspace=@petroglyph/search --workspace=@petroglyph/bases --workspace=@petroglyph/utils"
   },
   "devDependencies": {
     "bunup": "^0.16.11",

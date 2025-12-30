@@ -17,7 +17,6 @@ This is a Turborepo monorepo with the following workspace organization:
 - `packages/core` - Core library with the main `createCave()` API and note/file/base/canvas management
 - `packages/fs` - File system adapter (`LocalFileSystem`)
 - `packages/renderer` - Markdown renderers (`RemarkRenderer`)
-- `packages/vitest-config` - Shared Vitest configuration with coverage setup
 - `packages/typescript-config` - Shared TypeScript configurations (base, nextjs, react-library)
 - `packages/eslint-config` - Shared ESLint configuration
 
@@ -91,7 +90,6 @@ The library is built around a "Cave" abstraction (created via `createCave()`) th
 - Root-level `vitest.config.ts` defines two test projects:
   - `packages/` - For package-level tests
   - `apps/` - For app-level tests (with jsdom environment)
-- Shared config at `@petroglyph/vitest-config` enables coverage by default
 - Coverage outputs to `coverage.json` files at package level
 - Turbo task `transit` used as dependency for test tasks
 
