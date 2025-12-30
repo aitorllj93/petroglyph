@@ -134,6 +134,62 @@ describe('Formula Engine', () => {
 			expect(evaluateFormula('date1.isBefore(date2)', context)).toBe(true);
 			expect(evaluateFormula('date2.isAfter(date1)', context)).toBe(true);
 		});
+
+		it('should convert string properties to dates using date() function', () => {
+			const context: FormulaContext = {
+				scheduled: '2025-12-30',
+				due: '2025-12-30',
+				file: {},
+			};
+			// This should work - date() should handle string values from context
+			const result = evaluateFormula('date(scheduled)', context);
+			expect(result).toBeDefined();
+			// Verify the date was correctly parsed by using format() function
+			expect(String(evaluateFormula('format(date(scheduled), "yyyy-MM-dd")', context))).toBe('2025-12-30');
+		});
+
+		it('should compare date() converted strings with today()', () => {
+			// Use local date format (not UTC from toISOString)
+			const today = new Date();
+			const year = today.getFullYear();
+			const month = String(today.getMonth() + 1).padStart(2, '0');
+			const day = String(today.getDate()).padStart(2, '0');
+			const todayStr = `${year}-${month}-${day}`;
+			const context: FormulaContext = {
+				scheduled: todayStr,
+				file: {},
+			};
+			// date(scheduled) == date(today()) should work when scheduled matches today
+			const result = evaluateFormula('date(scheduled) == date(today())', context);
+			expect(result).toBe(true);
+		});
+
+		it('should handle formula with OR condition for scheduled/due dates', () => {
+			// Use local date format (not UTC from toISOString)
+			const today = new Date();
+			const year = today.getFullYear();
+			const month = String(today.getMonth() + 1).padStart(2, '0');
+			const day = String(today.getDate()).padStart(2, '0');
+			const todayStr = `${year}-${month}-${day}`;
+			const context: FormulaContext = {
+				scheduled: todayStr,
+				due: '2025-01-15',
+				file: {},
+			};
+			// Full formula similar to user's use case
+			const result = evaluateFormula('date(scheduled) == date(today()) || date(due) == date(today())', context);
+			expect(result).toBe(true);
+		});
+
+		it('should return false not undefined when dates dont match', () => {
+			const context: FormulaContext = {
+				scheduled: '2025-01-10',
+				due: '2025-01-15',
+				file: {},
+			};
+			const result = evaluateFormula('date(scheduled) == date(today()) || date(due) == date(today())', context);
+			expect(result).toBe(false);
+		});
 	});
 
 	describe('List Operations', () => {
@@ -354,18 +410,29 @@ describe('Formula Engine', () => {
 			expect(evaluateFormula('   ', context)).toBe(null);
 		});
 
-		it('should return undefined for undefined variables instead of throwing', () => {
+		it('should return null for undefined variables instead of throwing', () => {
 			const context: FormulaContext = { file: {} };
-			// Variable 'subtype' is not defined in context, should return undefined
+			// Variable 'subtype' is not defined in context, should return null
 			const result = evaluateFormula('subtype', context);
-			expect(result).toBeUndefined();
+			expect(result).toBeNull();
 		});
 
 		it('should handle comparisons with undefined variables', () => {
 			const context: FormulaContext = { file: {} };
-			// Comparison with undefined variable should return undefined, not throw
+			// Comparison with undefined variable should return false, not throw
 			const result = evaluateFormula('subtype == link("Personas")', context);
-			expect(result).toBeUndefined();
+			expect(result).toBe(false);
+		});
+
+		it('should handle date comparisons with missing properties', () => {
+			const context: FormulaContext = {
+				scheduled: '2025-12-30',
+				// due is NOT defined
+				file: {},
+			};
+			// Formula should return false (not undefined) when due is missing
+			const result = evaluateFormula('date(scheduled) == date(today()) || date(due) == date(today())', context);
+			expect(typeof result).toBe('boolean');
 		});
 	});
 });

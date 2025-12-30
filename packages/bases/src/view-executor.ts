@@ -177,8 +177,11 @@ export class BaseViewExecutor implements IViewExecutor {
 					context,
 					formulas, // Pass all formulas for inter-formula references
 				);
+
 				if (result !== null && result !== undefined) {
-					note.frontmatter[formulaName] = result;
+					note.frontmatter['formula'] = note.frontmatter['formula'] ?? {};
+          note.frontmatter[formulaName] = result;
+          (note.frontmatter['formula'] as Record<string, unknown>)[formulaName] = result;
 				}
 			} catch (error) {
 				// Log error but continue processing other formulas
@@ -203,8 +206,10 @@ export class BaseViewExecutor implements IViewExecutor {
 			// Build context for formula evaluation
 			const context = this.buildFormulaContext(note);
 
-			// Evaluate the filter expression as a formula
-			const result = evaluateFormula(processed, context, this.formulas);
+			// Don't pass formulas here - they've already been evaluated and stored in frontmatter.formula
+			// Passing them again would cause the formula engine to try to re-evaluate them,
+			// which fails because frontmatter.formula.X now contains the result (e.g., false) not the formula string
+			const result = evaluateFormula(processed, context);
 
 			// Convert result to boolean
 			return Boolean(result);
@@ -222,7 +227,6 @@ export class BaseViewExecutor implements IViewExecutor {
 		note: Note<Record<string, unknown>>,
 		filter: BaseFilter,
 	): boolean {
-		// String filter - evaluate as expression
 		if (typeof filter === 'string') {
 			return this.evaluateFilterExpression(note, filter);
 		}

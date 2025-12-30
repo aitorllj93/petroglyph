@@ -1,6 +1,5 @@
 import 'varlock/auto-load';
 import { ENV } from 'varlock/env';
-import { z } from 'zod';
 
 import { createCave } from '@petroglyph/core';
 import { LocalFileSystem } from '@petroglyph/fs/local';
@@ -17,7 +16,9 @@ if (!CAVE_DIR) {
 const cave = await createCave({
   fileSystem: new LocalFileSystem(CAVE_DIR, {
     ignore: [
-      '_/**'
+      '_/**',
+      '.git/**',
+      '.obsidian/**'
     ],
   }),
   renderer: new RemarkRenderer(),
@@ -25,37 +26,8 @@ const cave = await createCave({
   viewExecutor: new BaseViewExecutor()
 });
 
-const articleSchema = z.object({
-  type: z.literal('[[Fuentes]]'),
-  format: z.literal('[[Artículos]]'),
-  status: z.union([
-    z.literal('Pendiente')
-  ]),
-  title: z.string(),
-  author: z.string().array(),
-  areas: z.string().array(),
-  banner: z.string(),
-  url: z.string(),
-  published: z.string().transform(str => new Date(str)),
-  created: z.string().transform(str => new Date(str)),
-});
+const base = await cave.bases.get('Kanban');
 
-const notes = await cave.notes.typed(articleSchema).search('5 plugins para potenciar los mapas mentales en Obsidian Canvas - XDA');
-
-const firstResult = notes.items[1]!;
-
-console.log(firstResult.note.frontmatter)
-
-const { content, metadata } = await cave.notes.render(firstResult.note);
-
-const base = await cave.bases.get('Inventario');
-
-const viewResult = await cave.bases.executeView(base, 'Personas');
+const viewResult = await cave.bases.executeView(base, 'Hoy');
 
 console.log(viewResult);
-
-const allCanvases = await cave.canvases.listAll();
-
-console.log(allCanvases.items[0]);
-
-// console.log(content);

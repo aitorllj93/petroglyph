@@ -1033,31 +1033,73 @@ const createGlobalFunctions = (
 	now: () => new FormulaDate(new Date()),
 	today: () => new FormulaDate(startOfDay(new Date())),
 	date: (value: unknown) => {
+		// Handle null/undefined - return null so comparisons return false
+		if (value === null || value === undefined) {
+			return null;
+		}
 		if (value instanceof FormulaDate) {
-			return value;
+			// Normalize to start of day for consistent comparisons
+			return new FormulaDate(startOfDay(value.toDate()));
 		}
 		if (value instanceof Date) {
-			return new FormulaDate(value);
+			// Normalize to start of day for consistent comparisons
+			return new FormulaDate(startOfDay(value));
 		}
-		if (typeof value === "string") {
-			// Try ISO format first
-			let parsed = new Date(value);
+		// Handle FormulaString wrapper
+		if (value instanceof FormulaString) {
+			const strValue = value.valueOf();
+			// Handle empty string as null
+			if (!strValue || strValue.trim() === "") {
+				return null;
+			}
+			// Use parse with yyyy-MM-dd first for date-only strings
+			// Use startOfDay(new Date()) as reference to ensure consistent parsing
+			const referenceDate = startOfDay(new Date());
+			let parsed = parse(strValue, "yyyy-MM-dd", referenceDate);
 			if (!isValid(parsed)) {
-				// Try common formats
-				parsed = parse(value, "yyyy-MM-dd", new Date());
+				parsed = parse(strValue, "MM/dd/yyyy", referenceDate);
 			}
 			if (!isValid(parsed)) {
-				parsed = parse(value, "MM/dd/yyyy", new Date());
+				// Fall back to Date constructor for ISO strings with time
+				parsed = new Date(strValue);
+			}
+			if (!isValid(parsed)) {
+				throw new FormulaError(`Invalid date value: ${strValue}`, strValue);
+			}
+			// Normalize to start of day for consistent comparisons
+			return new FormulaDate(startOfDay(parsed));
+		}
+		if (typeof value === "string") {
+			// Handle empty string as null
+			if (!value || value.trim() === "") {
+				return null;
+			}
+			// Use parse with yyyy-MM-dd first for date-only strings
+			// Use startOfDay(new Date()) as reference to ensure consistent parsing
+			const referenceDate = startOfDay(new Date());
+			let parsed = parse(value, "yyyy-MM-dd", referenceDate);
+			if (!isValid(parsed)) {
+				parsed = parse(value, "MM/dd/yyyy", referenceDate);
+			}
+			if (!isValid(parsed)) {
+				// Fall back to Date constructor for ISO strings with time
+				parsed = new Date(value);
 			}
 			if (!isValid(parsed)) {
 				throw new FormulaError(`Invalid date value: ${value}`, String(value));
 			}
-			return new FormulaDate(parsed);
+			// Normalize to start of day for consistent comparisons
+			return new FormulaDate(startOfDay(parsed));
 		}
 		if (typeof value === "number") {
-			return new FormulaDate(new Date(value));
+			return new FormulaDate(startOfDay(new Date(value)));
 		}
-		throw new FormulaError(`Cannot convert to date: ${value}`, String(value));
+		// Handle FormulaNumber wrapper
+		if (value instanceof FormulaNumber) {
+			return new FormulaDate(startOfDay(new Date(value.valueOf())));
+		}
+		// For any other type, return null instead of throwing
+		return null;
 	},
 	time: () => new FormulaDate(new Date()),
 
@@ -1419,7 +1461,7 @@ const createParser = (): ExprEvalParser => {
 		operators: {
 			logical: true,
 			comparison: true,
-			concatenate: true,
+			concatenate: true, // Enables || operator (we override its behavior below)
 			add: true,
 			subtract: true,
 			multiply: true,
@@ -1525,8 +1567,13 @@ const createParser = (): ExprEvalParser => {
 		op: (a: number | string | boolean, b: number | string | boolean) => boolean,
 	) => {
 		return (a: unknown, b: unknown) => {
-			let aVal = unwrapValue(a) as number | string | boolean | Date;
-			let bVal = unwrapValue(b) as number | string | boolean | Date;
+			let aVal = unwrapValue(a) as number | string | boolean | Date | null | undefined;
+			let bVal = unwrapValue(b) as number | string | boolean | Date | null | undefined;
+
+			// Handle null/undefined - comparisons with null/undefined return false
+			if (aVal === null || aVal === undefined || bVal === null || bVal === undefined) {
+				return false;
+			}
 
 			// Handle Date comparisons
 			if (aVal instanceof Date) aVal = aVal.getTime();
@@ -1543,6 +1590,16 @@ const createParser = (): ExprEvalParser => {
 	parser.binaryOps["=="] = (a: unknown, b: unknown) => {
 		const aUnwrapped = unwrapValue(a);
 		const bUnwrapped = unwrapValue(b);
+
+		// Handle null/undefined comparisons - return false instead of undefined
+		// This allows formulas like `date(undefined_field) == date(today())` to return false
+		if (aUnwrapped === null || aUnwrapped === undefined) {
+			// null == null should be true, null == something should be false
+			return bUnwrapped === null || bUnwrapped === undefined;
+		}
+		if (bUnwrapped === null || bUnwrapped === undefined) {
+			return false;
+		}
 
 		// Handle link object comparisons
 		const aIsLink = isLinkObject(aUnwrapped);
@@ -1592,6 +1649,12 @@ const createParser = (): ExprEvalParser => {
 	parser.binaryOps[">"] = createComparison((a, b) => a > b);
 	parser.binaryOps["<="] = createComparison((a, b) => a <= b);
 	parser.binaryOps[">="] = createComparison((a, b) => a >= b);
+
+	// Override || operator to be logical OR instead of string concatenation
+	parser.binaryOps["||"] = (a: unknown, b: unknown) => {
+		// Treat as logical OR, not string concatenation
+		return Boolean(a) || Boolean(b);
+	};
 
 	// Override length unary operator to handle wrapped types
 	parser.unaryOps.length = (a: unknown) => {
@@ -1657,27 +1720,44 @@ const createParser = (): ExprEvalParser => {
 /**
  * Build evaluation context from FormulaContext.
  * Wraps values and sets up property access.
+ * Uses a Proxy to return null for undefined variables instead of throwing errors.
  */
 const buildEvaluationContext = (
 	context: FormulaContext,
 	formulas: Record<string, string>,
 	evaluationStack: string[],
 ): Record<string, unknown> => {
-	const evaluationContext: Record<string, unknown> = {};
+	const baseContext: Record<string, unknown> = {};
 
 	// Add global functions with noteResolver if available
 	const globalFunctions = createGlobalFunctions({
 		noteResolver: context.noteResolver,
 	});
-	Object.assign(evaluationContext, globalFunctions);
+	Object.assign(baseContext, globalFunctions);
 
 	// Wrap and add all context properties
 	for (const [key, value] of Object.entries(context)) {
 		if (key === "file" || key === "formula" || key === "this" || key === "noteResolver" || key === "note") {
 			continue; // Handle separately
 		}
-		evaluationContext[key] = wrapValue(value);
+		baseContext[key] = wrapValue(value);
 	}
+
+	// Create a Proxy that returns null for undefined properties
+	// This allows formulas like date(undefined_field) to work without throwing
+	const evaluationContext = new Proxy(baseContext, {
+		get(target, prop) {
+			if (prop in target) {
+				return target[prop as string];
+			}
+			// Return null for undefined properties so date() and comparisons work
+			return null;
+		},
+		has(target, prop) {
+			// Always return true so expr-eval doesn't throw "undefined variable" errors
+			return true;
+		},
+	});
 
 	// Build file object with wrapped properties and asLink method
 	if (context.file) {
@@ -1736,8 +1816,9 @@ const buildEvaluationContext = (
 		evaluationContext.note = noteObj;
 	}
 
-	// Build formula object with lazy evaluation for inter-formula references
+	// Build formula object - either from already-evaluated values or with lazy evaluation
 	if (formulas && Object.keys(formulas).length > 0) {
+		// When formula definitions are provided, create getters for lazy evaluation
 		const formulaObj: Record<string, unknown> = {};
 
 		for (const [name, formulaStr] of Object.entries(formulas)) {
@@ -1763,6 +1844,14 @@ const buildEvaluationContext = (
 			});
 		}
 
+		evaluationContext.formula = formulaObj;
+	} else if (context.formula && typeof context.formula === 'object') {
+		// When no formula definitions but context has pre-evaluated formula values
+		// (e.g., from frontmatter after formulas have been evaluated)
+		const formulaObj: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(context.formula)) {
+			formulaObj[key] = wrapValue(value);
+		}
 		evaluationContext.formula = formulaObj;
 	}
 
@@ -1800,9 +1889,18 @@ const UNARY_OPS_AS_METHODS = [
 /**
  * Preprocess formula to handle syntax differences between spec and expr-eval.
  * - Convert `.method()` calls to `method()` function calls for unary operators
+ * - Convert `||` to `or` and `&&` to `and` to fix operator precedence issues
+ *   (expr-eval's `||` with concatenate:true has higher precedence than `==`)
  */
 const preprocessFormula = (formula: string): string => {
 	let processed = formula;
+
+	// Convert || to 'or' and && to 'and' to fix precedence issues
+	// The || operator in expr-eval with concatenate:true binds tighter than ==
+	// which causes "a == b || c == d" to parse as "a == (b || c) == d"
+	// Using 'or' and 'and' keywords gives correct precedence
+	processed = processed.replace(/\|\|/g, " or ");
+	processed = processed.replace(/&&/g, " and ");
 
 	// Build regex pattern for all unary ops as methods
 	const opsPattern = UNARY_OPS_AS_METHODS.join("|");
