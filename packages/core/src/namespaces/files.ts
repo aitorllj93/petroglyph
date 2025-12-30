@@ -15,9 +15,9 @@ import type {
 import { FileNotFoundError, AmbiguousFileError } from '../errors';
 import {
   paginateArray,
-  findNearestMatch,
-  dirname,
 } from '../utils';
+import { findNearestMatch } from '@petroglyph/utils/path';
+
 import {
   normalizeFilePath,
   getExtension,
@@ -26,7 +26,7 @@ import {
   isObsidianSpecialPath,
   isTextFile,
   findFileMatches,
-} from '../utils/file-utils';
+ } from '@petroglyph/utils/file';
 
 /**
  * Callback for file changes (create/delete)

@@ -1,6 +1,6 @@
 import type { IFileSystem, DirEntry } from '@petroglyph/fs';
 import { isMarkdownFile } from '@petroglyph/utils/markdown';
-import { basenameWithoutExtension, findNearestMatch } from './path-resolver';
+import { basenameWithoutExtension, findNearestMatch } from '@petroglyph/utils/path';
 
 /**
  * An index of all notes in the cave for efficient resolution.

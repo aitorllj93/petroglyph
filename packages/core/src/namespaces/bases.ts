@@ -21,13 +21,14 @@ import {
 } from '../errors';
 import {
   paginateArray,
-  findNearestMatch,
   isBaseFile,
   getBaseName,
   normalizeBasePath,
   parseBaseYaml,
   getViewByNameOrIndex,
 } from '../utils';
+
+import { findNearestMatch } from '@petroglyph/utils/path';
 
 /**
  * Callback for base changes (create/delete)

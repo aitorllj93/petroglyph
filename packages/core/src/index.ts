@@ -89,13 +89,6 @@ export {
 
 // Utilities (exported for advanced usage)
 export {
-  parseNoteId,
-  normalizePath,
-  // File utilities
-  getExtension,
-  getMimeType,
-  isTextFile,
-  getFileType,
   // Base utilities
   isBaseFile,
   getBaseName,

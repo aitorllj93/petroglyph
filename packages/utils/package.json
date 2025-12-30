@@ -16,12 +16,10 @@
     "utils",
     "yaml",
     "frontmatter",
-    "path-resolver",
     "markdown",
     "metadata-extractor",
     "note-index",
     "pagination",
-    "file-utils",
     "base-utils"
   ],
   "files": [
@@ -39,17 +37,25 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./markdown": {
-      "types": "./dist/markdown.d.ts",
-      "default": "./dist/markdown.js"
-    },
-    "./yaml": {
-      "types": "./dist/yaml.d.ts",
-      "default": "./dist/yaml.js"
+    "./file": {
+      "types": "./dist/file.d.ts",
+      "default": "./dist/file.js"
     },
     "./frontmatter": {
       "types": "./dist/frontmatter.d.ts",
       "default": "./dist/frontmatter.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
+    "./path": {
+      "types": "./dist/path.d.ts",
+      "default": "./dist/path.js"
+    },
+    "./yaml": {
+      "types": "./dist/yaml.d.ts",
+      "default": "./dist/yaml.js"
     }
   },
   "dependencies": {

@@ -3,6 +3,7 @@ import type { IRenderer, RenderResult } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
 import { parseFrontmatter, serializeFrontmatter } from '@petroglyph/utils/frontmatter';
 import { contentMatches, filenameMatches, findMatches, isMarkdownFile  } from '@petroglyph/utils/markdown';
+import { parseNoteId, normalizePath, basenameWithoutExtension, findNearestMatch } from '@petroglyph/utils/path';
 import type { ZodType } from 'zod';
 import type {
   Note,
@@ -24,11 +25,6 @@ import {
   RendererNotConfiguredError,
 } from '../errors';
 import {
-  parseNoteId,
-  normalizePath,
-  dirname,
-  basenameWithoutExtension,
-  findNearestMatch,
   extractMetadata,
   paginateArray,
 } from '../utils';
