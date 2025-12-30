@@ -144,7 +144,7 @@ export class BasesNamespace implements IBasesNamespace {
   /**
    * Execute a view from a base
    */
-  async executeView(base: Base, viewId: string | number): Promise<ViewData> {
+  async executeView<T = Record<string, unknown>>(base: Base, viewId: string | number): Promise<ViewData<T>> {
     // Find the view
     const view = getViewByNameOrIndex(base, viewId);
 

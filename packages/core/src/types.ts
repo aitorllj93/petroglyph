@@ -756,7 +756,7 @@ export interface IBasesNamespace {
    * @throws ViewNotFoundError if view doesn't exist
    * @throws ViewExecutorNotConfiguredError if no executor is configured
    */
-  executeView(base: Base, viewId: string | number): Promise<ViewData>;
+  executeView<T = Record<string, unknown>>(base: Base, viewId: string | number): Promise<ViewData<T>>;
 }
 
 export interface GetCanvasOptions {

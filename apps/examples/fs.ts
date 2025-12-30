@@ -1,7 +1,7 @@
 import 'varlock/auto-load';
 import { ENV } from 'varlock/env';
 
-import { createCave } from '@petroglyph/core';
+import { createCave, Note } from '@petroglyph/core';
 import { LocalFileSystem } from '@petroglyph/fs/local';
 import { RemarkRenderer } from '@petroglyph/renderer/remark';
 import { BM25SearchEngine } from '@petroglyph/search/bm25';
@@ -28,6 +28,16 @@ const cave = await createCave({
 
 const base = await cave.bases.get('Kanban');
 
-const viewResult = await cave.bases.executeView(base, 'Hoy');
+const viewResult = await cave.bases.executeView<{
+  label: string;
+  items: Note[];
+}>(base, 'Hoy');
 
-console.log(viewResult);
+if (viewResult.items.length > 0) {
+  for (const item of viewResult.items) {
+    console.log(`${item.label}:`);
+    for (const note of item.items) {
+      console.log(`  ${note.name}: ${note.frontmatter.status}`);
+    }
+  }
+}
