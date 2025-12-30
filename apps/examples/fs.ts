@@ -1,8 +1,8 @@
 import 'varlock/auto-load';
 import { ENV } from 'varlock/env';
+import { z } from 'zod';
 
 import { createCave } from '@petroglyph/core';
-
 import { LocalFileSystem } from '@petroglyph/fs/local';
 import { RemarkRenderer } from '@petroglyph/renderer/remark';
 import { BM25SearchEngine } from '@petroglyph/search/bm25';
@@ -13,19 +13,32 @@ if (!CAVE_DIR) {
   throw new Error('CAVE_DIR is not set');
 }
 
-// ✨ Just pass the RemarkRenderer - it auto-configures with the file system!
-// WikiLinks and embeds will resolve automatically using Obsidian-style nearest resolution.
 const cave = await createCave({
   fileSystem: new LocalFileSystem(CAVE_DIR),
   renderer: new RemarkRenderer(),
   searchEngine: new BM25SearchEngine()
 });
 
-const notes = await cave.notes.search('5 plugins para potenciar los mapas mentales en Obsidian Canvas - XDA');
+const articleSchema = z.object({
+  type: z.literal('[[Fuentes]]'),
+  format: z.literal('[[Artículos]]'),
+  status: z.union([
+    z.literal('Pendiente')
+  ]),
+  title: z.string(),
+  author: z.string().array(),
+  areas: z.string().array(),
+  banner: z.string(),
+  url: z.string(),
+  published: z.string().transform(str => new Date(str)),
+  created: z.string().transform(str => new Date(str)),
+});
 
+const notes = await cave.notes.typed(articleSchema).search('5 plugins para potenciar los mapas mentales en Obsidian Canvas - XDA');
 
-// Each note now has metadata extracted automatically
 const firstNote = notes[1]!;
+
+console.log(firstNote.frontmatter)
 
 const { content, metadata } = await cave.notes.render(firstNote);
 
