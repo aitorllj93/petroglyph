@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { z } from 'zod';
-import { VirtualFileSystemAdapter } from '@petroglyph/fs';
+import { VirtualFileSystem } from '@petroglyph/fs';
 import { createCave } from '../cave';
 import { InvalidFrontmatterError } from '../errors';
 
 describe('TypedNotesNamespace', () => {
-  let fs: VirtualFileSystemAdapter;
+  let fs: VirtualFileSystem;
 
   // Define test schemas
   const bookSchema = z.object({
@@ -22,7 +22,7 @@ describe('TypedNotesNamespace', () => {
   });
 
   beforeEach(() => {
-    fs = new VirtualFileSystemAdapter({
+    fs = new VirtualFileSystem({
       'Books': {
         'book-1.md': `---
 type: book

@@ -1,5 +1,5 @@
-import type { IFileSystemAdapter, DirEntry } from '@petroglyph/fs';
-import type { IRenderer, RenderResult } from '@petroglyph/ssr';
+import type { IFileSystem, DirEntry } from '@petroglyph/fs';
+import type { IRenderer, RenderResult } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
 import type { ZodType } from 'zod';
 import type {
@@ -42,7 +42,7 @@ export type NoteChangeCallback = (action: 'create' | 'delete', path: string) => 
  */
 export class NotesNamespace implements INotesNamespace {
   constructor(
-    private readonly fs: IFileSystemAdapter,
+    private readonly fs: IFileSystem,
     private readonly renderer?: IRenderer,
     private readonly onNoteChange?: NoteChangeCallback,
     private readonly searchEngine?: ISearchEngine

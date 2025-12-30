@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { VirtualFileSystemAdapter } from '../adapters/virtual-file-system';
+import { VirtualFileSystem } from '../adapters/virtual-file-system';
 
-describe('VirtualFileSystemAdapter - Specific Tests', () => {
-  let adapter: VirtualFileSystemAdapter;
+describe('VirtualFileSystem - Specific Tests', () => {
+  let adapter: VirtualFileSystem;
 
   beforeEach(() => {
-    adapter = new VirtualFileSystemAdapter();
+    adapter = new VirtualFileSystem();
   });
 
   describe('Constructor with Initial Files', () => {
     it('should initialize with a simple file tree', () => {
-      const vfs = new VirtualFileSystemAdapter({
+      const vfs = new VirtualFileSystem({
         'file1.txt': 'Content 1',
         'file2.txt': 'Content 2',
       });
@@ -19,7 +19,7 @@ describe('VirtualFileSystemAdapter - Specific Tests', () => {
     });
 
     it('should initialize with nested directories', () => {
-      const vfs = new VirtualFileSystemAdapter({
+      const vfs = new VirtualFileSystem({
         docs: {
           'readme.md': '# README',
           guides: {
@@ -34,7 +34,7 @@ describe('VirtualFileSystemAdapter - Specific Tests', () => {
 
     it('should initialize with binary content', async () => {
       const binary = new Uint8Array([0x00, 0x01, 0x02, 0xff]);
-      const vfs = new VirtualFileSystemAdapter({
+      const vfs = new VirtualFileSystem({
         'data.bin': binary,
       });
 
@@ -43,7 +43,7 @@ describe('VirtualFileSystemAdapter - Specific Tests', () => {
     });
 
     it('should create parent directories automatically', async () => {
-      const vfs = new VirtualFileSystemAdapter({
+      const vfs = new VirtualFileSystem({
         'a/b/c/deep.txt': 'Deep file',
       });
 
@@ -112,7 +112,7 @@ describe('VirtualFileSystemAdapter - Specific Tests', () => {
 
       const exported = adapter.export();
 
-      const newAdapter = new VirtualFileSystemAdapter();
+      const newAdapter = new VirtualFileSystem();
       newAdapter.import(exported);
 
       expect(await newAdapter.readTextFile('text.txt')).toBe('Hello');

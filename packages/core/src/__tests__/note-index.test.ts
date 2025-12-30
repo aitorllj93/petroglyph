@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { VirtualFileSystemAdapter } from '@petroglyph/fs';
+import { VirtualFileSystem } from '@petroglyph/fs';
 import { NoteIndex } from '../utils/note-index';
 
 describe('NoteIndex', () => {
-  let fs: VirtualFileSystemAdapter;
+  let fs: VirtualFileSystem;
 
   beforeEach(() => {
-    fs = new VirtualFileSystemAdapter({
+    fs = new VirtualFileSystem({
       'Notes': {
         'my-note.md': '# My Note\n\nContent here.',
         'another-note.md': '# Another Note',
@@ -42,14 +42,14 @@ describe('NoteIndex', () => {
     });
 
     it('should work with empty file system', async () => {
-      const emptyFs = new VirtualFileSystemAdapter();
+      const emptyFs = new VirtualFileSystem();
       const index = await NoteIndex.build(emptyFs);
 
       expect(index.size).toBe(0);
     });
 
     it('should only index markdown files', async () => {
-      const fsWithMixed = new VirtualFileSystemAdapter({
+      const fsWithMixed = new VirtualFileSystem({
         'note.md': '# Note',
         'image.png': 'binary data',
         'style.css': '.class {}',
@@ -221,7 +221,7 @@ describe('NoteIndex', () => {
 
 describe('NoteIndex with Cave integration', () => {
   it('should use nearest resolution when rendering WikiLinks', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'folder-a': {
         'source.md': '# Source\n\nLink to [[target]]',
         'target.md': '# Target A',
@@ -241,7 +241,7 @@ describe('NoteIndex with Cave integration', () => {
 
 describe('NoteIndex incremental updates', () => {
   it('should add a path to the index', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'note-a.md': '# Note A',
     });
 
@@ -254,7 +254,7 @@ describe('NoteIndex incremental updates', () => {
   });
 
   it('should not add duplicate paths', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'note-a.md': '# Note A',
     });
 
@@ -264,7 +264,7 @@ describe('NoteIndex incremental updates', () => {
   });
 
   it('should not add non-markdown files', async () => {
-    const fs = new VirtualFileSystemAdapter({});
+    const fs = new VirtualFileSystem({});
     const index = await NoteIndex.build(fs);
 
     index.addPath('image.png');
@@ -273,7 +273,7 @@ describe('NoteIndex incremental updates', () => {
   });
 
   it('should remove a path from the index', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'note-a.md': '# Note A',
       'note-b.md': '# Note B',
     });
@@ -288,7 +288,7 @@ describe('NoteIndex incremental updates', () => {
   });
 
   it('should handle removing non-existent paths gracefully', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'note-a.md': '# Note A',
     });
 
@@ -298,7 +298,7 @@ describe('NoteIndex incremental updates', () => {
   });
 
   it('should update name-to-paths map correctly on remove', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'folder-a': { 'same-name.md': '# A' },
       'folder-b': { 'same-name.md': '# B' },
     });
@@ -312,7 +312,7 @@ describe('NoteIndex incremental updates', () => {
   });
 
   it('should remove name entry when last path is removed', async () => {
-    const fs = new VirtualFileSystemAdapter({
+    const fs = new VirtualFileSystem({
       'unique-note.md': '# Unique',
     });
 

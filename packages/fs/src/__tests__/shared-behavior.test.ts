@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import type { IFileSystemAdapter } from '../types';
-import { FileSystemAdapter } from '../adapters/file-system';
-import { VirtualFileSystemAdapter } from '../adapters/virtual-file-system';
+import type { IFileSystem } from '../types';
+import { LocalFileSystem } from '../adapters/file-system';
+import { VirtualFileSystem } from '../adapters/virtual-file-system';
 import {
   FileNotFoundError,
   IsDirectoryError,
@@ -13,15 +13,15 @@ import {
 } from '../errors';
 
 /**
- * Contract tests that both FileSystemAdapter and VirtualFileSystemAdapter must pass.
+ * Contract tests that both LocalFileSystem and VirtualFileSystem must pass.
  * This ensures consistent behavior across all adapter implementations.
  */
 function createAdapterTestSuite(
   name: string,
-  createAdapter: () => Promise<{ adapter: IFileSystemAdapter; cleanup: () => Promise<void> }>
+  createAdapter: () => Promise<{ adapter: IFileSystem; cleanup: () => Promise<void> }>
 ) {
   describe(`${name} - Contract Tests`, () => {
-    let adapter: IFileSystemAdapter;
+    let adapter: IFileSystem;
     let cleanup: () => Promise<void>;
 
     beforeEach(async () => {
@@ -286,12 +286,12 @@ function createAdapterTestSuite(
 }
 
 // ============================================
-// Test Suite for FileSystemAdapter
+// Test Suite for LocalFileSystem
 // ============================================
 
-createAdapterTestSuite('FileSystemAdapter', async () => {
+createAdapterTestSuite('LocalFileSystem', async () => {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'petroglyph-test-'));
-  const adapter = new FileSystemAdapter(tempDir);
+  const adapter = new LocalFileSystem(tempDir);
 
   return {
     adapter,
@@ -302,11 +302,11 @@ createAdapterTestSuite('FileSystemAdapter', async () => {
 });
 
 // ============================================
-// Test Suite for VirtualFileSystemAdapter
+// Test Suite for VirtualFileSystem
 // ============================================
 
-createAdapterTestSuite('VirtualFileSystemAdapter', async () => {
-  const adapter = new VirtualFileSystemAdapter();
+createAdapterTestSuite('VirtualFileSystem', async () => {
+  const adapter = new VirtualFileSystem();
 
   return {
     adapter,

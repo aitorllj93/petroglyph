@@ -74,7 +74,7 @@ export interface IRenderer {
 }
 
 // ============================================
-// ServerSideRenderer Types
+// RemarkRenderer Types
 // ============================================
 
 /**
@@ -131,9 +131,9 @@ export type EmbedResolver = (
 ) => ResolvedEmbed | null | Promise<ResolvedEmbed | null>;
 
 /**
- * Options for the ServerSideRenderer
+ * Options for the RemarkRenderer
  */
-export interface ServerSideRendererOptions {
+export interface RemarkRendererOptions {
   /**
    * Function to resolve WikiLinks
    * If not provided, links are rendered as-is without resolution

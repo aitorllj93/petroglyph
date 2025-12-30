@@ -1,5 +1,5 @@
 import type {
-  IFileSystemAdapter,
+  IFileSystem,
   FileStat,
   DirEntry,
   MkdirOptions,
@@ -46,13 +46,13 @@ interface WatcherEntry {
  * Virtual file system adapter that stores files in memory.
  * Useful for testing and scenarios where persistent storage is not needed.
  */
-export class VirtualFileSystemAdapter implements IFileSystemAdapter {
+export class VirtualFileSystem implements IFileSystem {
   private files: Map<string, FileEntry> = new Map();
   private directories: Set<string> = new Set(['.']); // Root always exists
   private watchers: Set<WatcherEntry> = new Set();
 
   /**
-   * Create a new VirtualFileSystemAdapter
+   * Create a new VirtualFileSystem
    * @param initialFiles - Optional initial file tree to populate
    */
   constructor(initialFiles?: VirtualFileTree) {
@@ -386,7 +386,7 @@ export class VirtualFileSystemAdapter implements IFileSystemAdapter {
   }
 
   // ============================================
-  // VirtualFileSystemAdapter-specific methods
+  // VirtualFileSystem-specific methods
   // ============================================
 
   /**

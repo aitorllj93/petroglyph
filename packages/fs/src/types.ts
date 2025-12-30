@@ -73,7 +73,7 @@ export interface Watcher {
 }
 
 /**
- * Represents a virtual file tree structure for VirtualFileSystemAdapter.
+ * Represents a virtual file tree structure for VirtualFileSystem.
  * Keys are file/directory names, values are:
  * - string: text file content
  * - Uint8Array: binary file content
@@ -95,7 +95,7 @@ export interface SerializedFileTree {
  * Interface that all file system adapters must implement.
  * Provides a unified API for file system operations.
  */
-export interface IFileSystemAdapter {
+export interface IFileSystem {
   /**
    * Read a file as binary data
    * @param path - Path to the file (relative to base)

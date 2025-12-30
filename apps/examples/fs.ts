@@ -1,10 +1,11 @@
 import 'varlock/auto-load';
 import { ENV } from 'varlock/env';
 
-import { FileSystemAdapter } from '@petroglyph/fs';
 import { createCave } from '@petroglyph/core';
-import { ServerSideRenderer } from '@petroglyph/ssr';
-import { BM25SearchEngine } from '@petroglyph/search';
+
+import { LocalFileSystem } from '@petroglyph/fs/local';
+import { RemarkRenderer } from '@petroglyph/renderer/remark';
+import { BM25SearchEngine } from '@petroglyph/search/bm25';
 
 const CAVE_DIR = ENV.CAVE_DIR;
 
@@ -12,11 +13,11 @@ if (!CAVE_DIR) {
   throw new Error('CAVE_DIR is not set');
 }
 
-// ✨ Just pass the ServerSideRenderer - it auto-configures with the file system!
+// ✨ Just pass the RemarkRenderer - it auto-configures with the file system!
 // WikiLinks and embeds will resolve automatically using Obsidian-style nearest resolution.
 const cave = await createCave({
-  fileSystem: new FileSystemAdapter(CAVE_DIR),
-  renderer: new ServerSideRenderer(),
+  fileSystem: new LocalFileSystem(CAVE_DIR),
+  renderer: new RemarkRenderer(),
   searchEngine: new BM25SearchEngine()
 });
 
@@ -28,3 +29,4 @@ const firstNote = notes[1]!;
 
 const { content, metadata } = await cave.notes.render(firstNote);
 
+console.log(content);

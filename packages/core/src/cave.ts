@@ -1,5 +1,5 @@
-import type { IFileSystemAdapter } from '@petroglyph/fs';
-import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/ssr';
+import type { IFileSystem } from '@petroglyph/fs';
+import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
 import type { CaveOptions, ICave, INotesNamespace } from './types';
 import { NotesNamespace, NoteChangeCallback } from './namespaces';
@@ -52,7 +52,7 @@ const MAX_EMBED_DEPTH = 5;
  */
 function createResolvers(
   index: NoteIndex,
-  fs: IFileSystemAdapter,
+  fs: IFileSystem,
   renderer?: IConfigurableRenderer
 ) {
   /**
@@ -184,7 +184,7 @@ function createResolvers(
  */
 class Cave implements ICave {
   readonly notes: INotesNamespace;
-  private readonly fs: IFileSystemAdapter;
+  private readonly fs: IFileSystem;
   private readonly renderer?: IConfigurableRenderer;
   private readonly searchEngine?: ISearchEngine;
   private index: NoteIndex;
@@ -251,14 +251,14 @@ class Cave implements ICave {
  * @example
  * ```ts
  * import { createCave } from '@petroglyph/core';
- * import { FileSystemAdapter } from '@petroglyph/fs';
- * import { ServerSideRenderer } from '@petroglyph/ssr';
+ * import { LocalFileSystem } from '@petroglyph/fs';
+ * import { RemarkRenderer } from '@petroglyph/renderer/remark';
  * import { BM25SearchEngine } from '@petroglyph/search';
  *
  * // Create cave - builds note index for fast Obsidian-style resolution
  * const cave = await createCave({
- *   fileSystem: new FileSystemAdapter('path-to-your-folder'),
- *   renderer: new ServerSideRenderer(),
+ *   fileSystem: new LocalFileSystem('path-to-your-folder'),
+ *   renderer: new RemarkRenderer(),
  *   searchEngine: new BM25SearchEngine() // Optional: enables BM25 full-text search
  * });
  *
@@ -274,7 +274,7 @@ class Cave implements ICave {
  *
  * // Or enable autoRefresh to update index automatically
  * const caveWithAutoRefresh = await createCave({
- *   fileSystem: new FileSystemAdapter('path-to-your-folder'),
+ *   fileSystem: new LocalFileSystem('path-to-your-folder'),
  *   autoRefresh: true // Index updates on cave.notes.create() and cave.notes.delete()
  * });
  * ```
@@ -295,7 +295,7 @@ export async function createCave(options: CaveOptions): Promise<ICave> {
  * Index all markdown notes into the search engine
  */
 async function indexAllNotes(
-  fs: IFileSystemAdapter,
+  fs: IFileSystem,
   searchEngine: ISearchEngine
 ): Promise<void> {
   const paths = await getAllMarkdownPaths(fs, '');
@@ -325,7 +325,7 @@ async function indexAllNotes(
  * Get all markdown file paths recursively
  */
 async function getAllMarkdownPaths(
-  fs: IFileSystemAdapter,
+  fs: IFileSystem,
   dir: string
 ): Promise<string[]> {
   const paths: string[] = [];

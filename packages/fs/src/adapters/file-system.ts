@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as fsSync from 'node:fs';
 import * as nodePath from 'node:path';
 import type {
-  IFileSystemAdapter,
+  IFileSystem,
   FileStat,
   DirEntry,
   MkdirOptions,
@@ -29,11 +29,11 @@ import {
  * File system adapter that wraps Node.js fs module.
  * All paths are relative to the basePath provided in the constructor.
  */
-export class FileSystemAdapter implements IFileSystemAdapter {
+export class LocalFileSystem implements IFileSystem {
   private readonly basePath: string;
 
   /**
-   * Create a new FileSystemAdapter
+   * Create a new LocalFileSystem
    * @param basePath - The root directory for all operations
    */
   constructor(basePath: string) {

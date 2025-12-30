@@ -11,6 +11,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./bm25": {
+      "types": "./src/bm25-engine.ts",
+      "default": "./dist/bm25-engine.js"
     }
   },
   "devDependencies": {

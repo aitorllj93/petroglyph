@@ -1,5 +1,5 @@
-import type { IFileSystemAdapter } from '@petroglyph/fs';
-import type { IRenderer, RenderResult } from '@petroglyph/ssr';
+import type { IFileSystem } from '@petroglyph/fs';
+import type { IRenderer, RenderResult } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
 import type { ZodType } from 'zod';
 
@@ -275,7 +275,7 @@ export interface UpdateNoteOptions {
  */
 export interface CaveOptions {
   /** File system adapter for reading/writing files */
-  fileSystem: IFileSystemAdapter;
+  fileSystem: IFileSystem;
   /** Optional renderer for converting markdown to HTML */
   renderer?: IRenderer;
   /** Optional search engine for full-text search */

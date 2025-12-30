@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { VirtualFileSystemAdapter } from '@petroglyph/fs';
-import { RawContentRenderer, ServerSideRenderer } from '@petroglyph/ssr';
+import { VirtualFileSystem } from '@petroglyph/fs';
+import { RawContentRenderer, RemarkRenderer } from '@petroglyph/renderer';
 import { createCave } from '../cave';
 import {
   NoteNotFoundError,
@@ -10,10 +10,10 @@ import {
 } from '../errors';
 
 describe('NotesNamespace', () => {
-  let fs: VirtualFileSystemAdapter;
+  let fs: VirtualFileSystem;
 
   beforeEach(() => {
-    fs = new VirtualFileSystemAdapter({
+    fs = new VirtualFileSystem({
       'Notes': {
         'my-note.md': `---
 title: My Note
@@ -87,7 +87,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should return empty array for empty vault', async () => {
-      const emptyFs = new VirtualFileSystemAdapter();
+      const emptyFs = new VirtualFileSystem();
       const cave = await createCave({ fileSystem: emptyFs });
       const notes = await cave.notes.listAll();
 
@@ -416,8 +416,8 @@ This note has no frontmatter at all.`,
       await expect(cave.notes.render(note)).rejects.toThrow(RendererNotConfiguredError);
     });
 
-    it('should auto-configure ServerSideRenderer with file system resolvers', async () => {
-      const renderer = new ServerSideRenderer();
+    it('should auto-configure RemarkRenderer with file system resolvers', async () => {
+      const renderer = new RemarkRenderer();
 
       // Before createCave, renderer is not configured
       expect(renderer.isConfigured).toBe(false);
@@ -437,8 +437,8 @@ This note has no frontmatter at all.`,
       expect(result.content).toContain('<h1>');
     });
 
-    it('should render WikiLinks with ServerSideRenderer', async () => {
-      const fsWithLinks = new VirtualFileSystemAdapter({
+    it('should render WikiLinks with RemarkRenderer', async () => {
+      const fsWithLinks = new VirtualFileSystem({
         'note-with-links.md': `---
 title: Links Test
 ---
@@ -451,7 +451,7 @@ Check [[another-note]] and see ![[image.png]].
 
       const cave = await createCave({
         fileSystem: fsWithLinks,
-        renderer: new ServerSideRenderer({ sanitize: false }),
+        renderer: new RemarkRenderer({ sanitize: false }),
       });
 
       const note = await cave.notes.get('note-with-links.md');
@@ -468,7 +468,7 @@ Check [[another-note]] and see ![[image.png]].
 
   describe('metadata', () => {
     it('should extract metadata when loading notes', async () => {
-      const fsWithContent = new VirtualFileSystemAdapter({
+      const fsWithContent = new VirtualFileSystem({
         'test.md': `---
 title: Test
 ---
@@ -496,7 +496,7 @@ This note has [[a link]] and #tag.
 
   describe('autoRefresh', () => {
     it('should not update index automatically by default', async () => {
-      const testFs = new VirtualFileSystemAdapter({
+      const testFs = new VirtualFileSystem({
         'existing.md': '# Existing',
       });
 
@@ -511,14 +511,14 @@ This note has [[a link]] and #tag.
     });
 
     it('should update index automatically when autoRefresh is true', async () => {
-      const testFs = new VirtualFileSystemAdapter({
+      const testFs = new VirtualFileSystem({
         'existing.md': '# Existing\n\nLink to [[new-note]]',
       });
 
       const cave = await createCave({
         fileSystem: testFs,
         autoRefresh: true,
-        renderer: new ServerSideRenderer(),
+        renderer: new RemarkRenderer(),
       });
 
       // Create a new note
@@ -534,7 +534,7 @@ This note has [[a link]] and #tag.
     });
 
     it('should update index on delete when autoRefresh is true', async () => {
-      const testFs = new VirtualFileSystemAdapter({
+      const testFs = new VirtualFileSystem({
         'source.md': '# Source\n\nLink to [[target]]',
         'target.md': '# Target',
       });
@@ -542,7 +542,7 @@ This note has [[a link]] and #tag.
       const cave = await createCave({
         fileSystem: testFs,
         autoRefresh: true,
-        renderer: new ServerSideRenderer(),
+        renderer: new RemarkRenderer(),
       });
 
       // Initially the link resolves
@@ -560,14 +560,14 @@ This note has [[a link]] and #tag.
     });
 
     it('should require manual refresh() without autoRefresh', async () => {
-      const testFs = new VirtualFileSystemAdapter({
+      const testFs = new VirtualFileSystem({
         'source.md': '# Source\n\nLink to [[new-note]]',
       });
 
       const cave = await createCave({
         fileSystem: testFs,
         autoRefresh: false, // explicit false
-        renderer: new ServerSideRenderer(),
+        renderer: new RemarkRenderer(),
       });
 
       // Link is unresolved initially

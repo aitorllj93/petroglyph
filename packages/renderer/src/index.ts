@@ -4,12 +4,12 @@ export type {
   RenderMetadata,
   RenderResult,
   IRenderer,
-  // ServerSideRenderer types
+  // RemarkRenderer types
   ResolvedLink,
   ResolvedEmbed,
   LinkResolver,
   EmbedResolver,
-  ServerSideRendererOptions,
+  RemarkRendererOptions,
   CalloutConfig,
   ResolverConfig,
   IConfigurableRenderer,
@@ -27,7 +27,7 @@ export {
 export { RawContentRenderer } from './renderers/raw-content-renderer';
 export type { RawContentRendererOptions } from './renderers/raw-content-renderer';
 
-export { ServerSideRenderer } from './renderers/server-side-renderer';
+export { RemarkRenderer } from './renderers/remark-renderer';
 
 // Plugins
 export {

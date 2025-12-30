@@ -10,7 +10,7 @@ export type {
   Watcher,
   VirtualFileTree,
   SerializedFileTree,
-  IFileSystemAdapter,
+  IFileSystem as IFileSystem,
 } from './types';
 
 // Errors
@@ -27,8 +27,8 @@ export {
 } from './errors';
 
 // Adapters
-export { FileSystemAdapter } from './adapters/file-system';
-export { VirtualFileSystemAdapter } from './adapters/virtual-file-system';
+export { LocalFileSystem } from './adapters/file-system';
+export { VirtualFileSystem } from './adapters/virtual-file-system';
 
 // Utilities (exported for advanced usage)
 export {

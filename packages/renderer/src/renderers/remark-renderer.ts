@@ -11,7 +11,7 @@ import type {
   RenderOptions,
   RenderResult,
   RenderMetadata,
-  ServerSideRendererOptions,
+  RemarkRendererOptions,
   LinkResolver,
   EmbedResolver,
   ResolverConfig,
@@ -97,7 +97,7 @@ const obsidianSanitizeSchema = {
 };
 
 /**
- * ServerSideRenderer - A comprehensive Markdown to HTML renderer with Obsidian support.
+ * RemarkRenderer - A comprehensive Markdown to HTML renderer with Obsidian support.
  *
  * Features:
  * - Full Markdown parsing via remark
@@ -110,7 +110,7 @@ const obsidianSanitizeSchema = {
  * - Optional HTML sanitization
  * - Auto-configuration when used with createCave
  */
-export class ServerSideRenderer implements IConfigurableRenderer {
+export class RemarkRenderer implements IConfigurableRenderer {
   private linkResolver?: LinkResolver;
   private embedResolver?: EmbedResolver;
   private readonly sanitize: boolean;
@@ -119,7 +119,7 @@ export class ServerSideRenderer implements IConfigurableRenderer {
   private readonly classPrefix: string;
   private _isConfigured: boolean = false;
 
-  constructor(options: ServerSideRendererOptions = {}) {
+  constructor(options: RemarkRendererOptions = {}) {
     this.linkResolver = options.linkResolver;
     this.embedResolver = options.embedResolver;
     this.sanitize = options.sanitize ?? true;

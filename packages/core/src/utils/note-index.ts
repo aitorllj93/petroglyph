@@ -1,4 +1,4 @@
-import type { IFileSystemAdapter, DirEntry } from '@petroglyph/fs';
+import type { IFileSystem, DirEntry } from '@petroglyph/fs';
 import { basenameWithoutExtension, findNearestMatch, isMarkdownFile } from './index';
 
 /**
@@ -34,7 +34,7 @@ export class NoteIndex {
    * @param fs - File system adapter
    * @returns A new NoteIndex instance
    */
-  static async build(fs: IFileSystemAdapter): Promise<NoteIndex> {
+  static async build(fs: IFileSystem): Promise<NoteIndex> {
     const nameToPathsMap = new Map<string, string[]>();
     const allPaths = new Set<string>();
 

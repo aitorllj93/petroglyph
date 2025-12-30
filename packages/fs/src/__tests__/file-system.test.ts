@@ -2,16 +2,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { FileSystemAdapter } from '../adapters/file-system';
+import { LocalFileSystem } from '../adapters/file-system';
 import { PathSecurityError } from '../errors';
 
-describe('FileSystemAdapter - Specific Tests', () => {
+describe('LocalFileSystem - Specific Tests', () => {
   let tempDir: string;
-  let adapter: FileSystemAdapter;
+  let adapter: LocalFileSystem;
 
   beforeEach(async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'petroglyph-fs-test-'));
-    adapter = new FileSystemAdapter(tempDir);
+    adapter = new LocalFileSystem(tempDir);
   });
 
   afterEach(async () => {
@@ -43,13 +43,13 @@ describe('FileSystemAdapter - Specific Tests', () => {
   describe('Base Path Resolution', () => {
     it('should resolve relative base path to absolute', async () => {
       // Create a relative path adapter
-      const relativeAdapter = new FileSystemAdapter('./test-dir');
+      const relativeAdapter = new LocalFileSystem('./test-dir');
       // Should not throw during construction
       expect(relativeAdapter).toBeDefined();
     });
 
     it('should handle base path with trailing slash', async () => {
-      const adapterWithSlash = new FileSystemAdapter(tempDir + '/');
+      const adapterWithSlash = new LocalFileSystem(tempDir + '/');
       await adapterWithSlash.writeTextFile('test.txt', 'Hello');
       expect(await adapterWithSlash.readTextFile('test.txt')).toBe('Hello');
     });

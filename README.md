@@ -13,12 +13,12 @@ pnpm add petroglyph
 ### Usage
 
 ```ts
-import { FileSystemAdapter } from '@petroglyph/fs';
+import { LocalFileSystem } from '@petroglyph/fs';
 import { createCave } from '@petroglyph/core';
 
 // createCave is async - builds index for Obsidian-style resolution
 const cave = await createCave({
-  fileSystem: new FileSystemAdapter('path-to-your-folder')
+  fileSystem: new LocalFileSystem('path-to-your-folder')
 });
 ```
 
@@ -71,11 +71,11 @@ const notes = await cave.notes.typed(bookSchema).search('my-search term');
 
 ```ts
 import { createCave } from '@petroglyph/core';
-import { ServerSideRenderer } from '@petroglyph/ssr';
+import { RemarkRenderer } from '@petroglyph/renderer/remark';
 
 const cave = await createCave({
-  fileSystem: new FileSystemAdapter('path-to-folder'),
-  renderer: new ServerSideRenderer() // auto-configures with fs for WikiLink resolution
+  fileSystem: new LocalFileSystem('path-to-folder'),
+  renderer: new RemarkRenderer() // auto-configures with fs for WikiLink resolution
 });
 
 const note = await cave.notes.get('Notes/my-note-1.md');

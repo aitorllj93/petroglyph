@@ -16,7 +16,7 @@
   "dependencies": {
     "@petroglyph/fs": "*",
     "@petroglyph/search": "*",
-    "@petroglyph/ssr": "*"
+    "@petroglyph/renderer": "*"
   },
   "peerDependencies": {
     "zod": "^3.0.0 || ^4.0.0"

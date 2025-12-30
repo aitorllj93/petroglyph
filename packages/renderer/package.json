@@ -1,5 +1,5 @@
 {
-  "name": "@petroglyph/ssr",
+  "name": "@petroglyph/renderer",
   "type": "module",
   "scripts": {
     "dev": "tsc --watch",
@@ -10,6 +10,14 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./remark": {
+      "types": "./src/renderers/remark-renderer.ts",
+      "default": "./dist/renderers/remark-renderer.js"
+    },
+    "./raw": {
+      "types": "./src/renderers/raw-content-renderer.ts",
+      "default": "./dist/renderers/raw-content-renderer.js"
     }
   },
   "dependencies": {

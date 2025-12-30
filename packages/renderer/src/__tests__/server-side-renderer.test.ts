@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ServerSideRenderer } from '../renderers/server-side-renderer';
+import { RemarkRenderer } from '../renderers/remark-renderer';
 import type { ResolvedLink, ResolvedEmbed } from '../types';
 
-describe('ServerSideRenderer', () => {
-  let renderer: ServerSideRenderer;
+describe('RemarkRenderer', () => {
+  let renderer: RemarkRenderer;
 
   beforeEach(() => {
-    renderer = new ServerSideRenderer();
+    renderer = new RemarkRenderer();
   });
 
   describe('Basic Markdown Rendering', () => {
@@ -160,7 +160,7 @@ describe('ServerSideRenderer', () => {
         exists: true,
       });
 
-      const customRenderer = new ServerSideRenderer({ linkResolver });
+      const customRenderer = new RemarkRenderer({ linkResolver });
       const content = '[[My Note]]';
       const result = await customRenderer.render(content);
 
@@ -174,7 +174,7 @@ describe('ServerSideRenderer', () => {
         exists: false,
       });
 
-      const customRenderer = new ServerSideRenderer({ linkResolver });
+      const customRenderer = new RemarkRenderer({ linkResolver });
       const content = '[[Nonexistent Note]]';
       const result = await customRenderer.render(content);
 
@@ -184,10 +184,10 @@ describe('ServerSideRenderer', () => {
 
   describe('Embeds', () => {
     // Use unsanitized renderer for embed tests to see raw HTML output
-    let unsanitizedRenderer: ServerSideRenderer;
+    let unsanitizedRenderer: RemarkRenderer;
 
     beforeEach(() => {
-      unsanitizedRenderer = new ServerSideRenderer({ sanitize: false });
+      unsanitizedRenderer = new RemarkRenderer({ sanitize: false });
     });
 
     it('should transform image embeds', async () => {
@@ -257,7 +257,7 @@ describe('ServerSideRenderer', () => {
         alt: 'Resolved image',
       });
 
-      const customRenderer = new ServerSideRenderer({ embedResolver, sanitize: false });
+      const customRenderer = new RemarkRenderer({ embedResolver, sanitize: false });
       const content = '![[photo.jpg]]';
       const result = await customRenderer.render(content);
 
@@ -267,10 +267,10 @@ describe('ServerSideRenderer', () => {
 
   describe('Callouts', () => {
     // Use unsanitized renderer for callout tests
-    let unsanitizedRenderer: ServerSideRenderer;
+    let unsanitizedRenderer: RemarkRenderer;
 
     beforeEach(() => {
-      unsanitizedRenderer = new ServerSideRenderer({ sanitize: false });
+      unsanitizedRenderer = new RemarkRenderer({ sanitize: false });
     });
 
     it('should transform NOTE callout', async () => {
@@ -349,10 +349,10 @@ describe('ServerSideRenderer', () => {
 
   describe('Highlights', () => {
     // Use unsanitized renderer for highlight tests
-    let unsanitizedRenderer: ServerSideRenderer;
+    let unsanitizedRenderer: RemarkRenderer;
 
     beforeEach(() => {
-      unsanitizedRenderer = new ServerSideRenderer({ sanitize: false });
+      unsanitizedRenderer = new RemarkRenderer({ sanitize: false });
     });
 
     it('should transform highlight syntax', async () => {
@@ -408,7 +408,7 @@ Content`;
 
   describe('Options', () => {
     it('should use custom class prefix', async () => {
-      const customRenderer = new ServerSideRenderer({ classPrefix: 'custom' });
+      const customRenderer = new RemarkRenderer({ classPrefix: 'custom' });
       const content = '[[Link]]';
       const result = await customRenderer.render(content);
 
@@ -416,7 +416,7 @@ Content`;
     });
 
     it('should disable GFM when specified', async () => {
-      const customRenderer = new ServerSideRenderer({ gfm: false });
+      const customRenderer = new RemarkRenderer({ gfm: false });
       const content = '~~strikethrough~~';
       const result = await customRenderer.render(content);
 
@@ -435,7 +435,7 @@ Content`;
 
   describe('Real-world Obsidian Content', () => {
     it('should render complex Obsidian note', async () => {
-      const unsanitizedRenderer = new ServerSideRenderer({ sanitize: false });
+      const unsanitizedRenderer = new RemarkRenderer({ sanitize: false });
       const content = `---
 title: Project Notes
 tags: [project, work]

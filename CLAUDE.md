@@ -15,8 +15,8 @@ This project uses **Bun** (version 1.3.5) as its package manager. Always use `bu
 This is a Turborepo monorepo with the following workspace organization:
 
 - `packages/core` - Core library with the main `createCave()` API and note/file/base/canvas management
-- `packages/fs` - File system adapter (`FileSystemAdapter`)
-- `packages/ssr` - Server-side renderer (`ServerSideRenderer`)
+- `packages/fs` - File system adapter (`LocalFileSystem`)
+- `packages/renderer` - Markdown renderers (`RemarkRenderer`)
 - `packages/vitest-config` - Shared Vitest configuration with coverage setup
 - `packages/typescript-config` - Shared TypeScript configurations (base, nextjs, react-library)
 - `packages/eslint-config` - Shared ESLint configuration
@@ -82,7 +82,7 @@ The library is built around a "Cave" abstraction (created via `createCave()`) th
 @petroglyph/core (main library)
     ↓ depends on
 @petroglyph/fs (file system adapter)
-@petroglyph/ssr (rendering)
+@petroglyph/renderer (rendering)
 ```
 
 ### Testing Strategy
@@ -127,13 +127,13 @@ Each package follows this structure:
 ### Cave Initialization
 ```ts
 import { createCave } from '@petroglyph/core';
-import { FileSystemAdapter } from '@petroglyph/fs';
-import { ServerSideRenderer } from '@petroglyph/ssr';
+import { LocalFileSystem } from '@petroglyph/fs';
+import { RemarkRenderer } from '@petroglyph/renderer/remark';
 
 // createCave is async - it builds an index for Obsidian-style resolution
 const cave = await createCave({
-  fileSystem: new FileSystemAdapter('path-to-folder'),
-  renderer: new ServerSideRenderer(), // optional, auto-configures with fs
+  fileSystem: new LocalFileSystem('path-to-folder'),
+  renderer: new RemarkRenderer(), // optional, auto-configures with fs
   autoRefresh: true // optional, auto-updates index on create/delete
 });
 
@@ -147,7 +147,7 @@ await cave.refresh();
 - Typed notes use Zod schemas for frontmatter validation
 
 ### Rendering
-- Rendering requires `@petroglyph/ssr` renderer
+- Rendering requires `@petroglyph/renderer` renderer
 - Supports Obsidian-flavored Markdown (wikilinks, callouts, custom code blocks)
 - Base views can be rendered with `cave.bases.render(base, 'view-name')`
 
