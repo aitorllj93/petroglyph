@@ -189,3 +189,30 @@ export interface CalloutConfig {
   className?: string;
 }
 
+/**
+ * Resolver configuration for automatic setup
+ */
+export interface ResolverConfig {
+  /** Function to resolve WikiLinks */
+  linkResolver?: LinkResolver;
+  /** Function to resolve embedded content */
+  embedResolver?: EmbedResolver;
+}
+
+/**
+ * Interface for renderers that can be configured after construction.
+ * Used by createCave to automatically set up resolvers.
+ */
+export interface IConfigurableRenderer extends IRenderer {
+  /**
+   * Configure the renderer with resolvers.
+   * Called automatically by createCave when a file system is provided.
+   */
+  configure(config: ResolverConfig): void;
+
+  /**
+   * Check if the renderer has been configured
+   */
+  readonly isConfigured: boolean;
+}
+

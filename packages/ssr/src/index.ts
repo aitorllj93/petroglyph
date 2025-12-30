@@ -11,6 +11,8 @@ export type {
   EmbedResolver,
   ServerSideRendererOptions,
   CalloutConfig,
+  ResolverConfig,
+  IConfigurableRenderer,
 } from './types';
 
 // Errors

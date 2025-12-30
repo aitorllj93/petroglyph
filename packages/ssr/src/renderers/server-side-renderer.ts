@@ -6,13 +6,14 @@ import rehypeStringify from 'rehype-stringify';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 
 import type {
-  IRenderer,
+  IConfigurableRenderer,
   RenderOptions,
   RenderResult,
   RenderMetadata,
   ServerSideRendererOptions,
   LinkResolver,
   EmbedResolver,
+  ResolverConfig,
 } from '../types';
 import { FrontmatterParseError } from '../errors';
 import { remarkWikilink } from '../plugins/remark-wikilink';
@@ -101,14 +102,16 @@ const obsidianSanitizeSchema = {
  * - Highlight syntax (==text==)
  * - Configurable link and embed resolution
  * - Optional HTML sanitization
+ * - Auto-configuration when used with createCave
  */
-export class ServerSideRenderer implements IRenderer {
-  private readonly linkResolver?: LinkResolver;
-  private readonly embedResolver?: EmbedResolver;
+export class ServerSideRenderer implements IConfigurableRenderer {
+  private linkResolver?: LinkResolver;
+  private embedResolver?: EmbedResolver;
   private readonly sanitize: boolean;
   private readonly gfm: boolean;
   private readonly basePath?: string;
   private readonly classPrefix: string;
+  private _isConfigured: boolean = false;
 
   constructor(options: ServerSideRendererOptions = {}) {
     this.linkResolver = options.linkResolver;
@@ -117,6 +120,34 @@ export class ServerSideRenderer implements IRenderer {
     this.gfm = options.gfm ?? true;
     this.basePath = options.basePath;
     this.classPrefix = options.classPrefix ?? 'obsidian';
+
+    // Mark as configured if resolvers were provided
+    if (options.linkResolver || options.embedResolver) {
+      this._isConfigured = true;
+    }
+  }
+
+  /**
+   * Check if the renderer has been configured with resolvers
+   */
+  get isConfigured(): boolean {
+    return this._isConfigured;
+  }
+
+  /**
+   * Configure the renderer with resolvers.
+   * Called automatically by createCave when a file system is provided.
+   *
+   * @param config - Resolver configuration
+   */
+  configure(config: ResolverConfig): void {
+    if (config.linkResolver) {
+      this.linkResolver = config.linkResolver;
+    }
+    if (config.embedResolver) {
+      this.embedResolver = config.embedResolver;
+    }
+    this._isConfigured = true;
   }
 
   /**

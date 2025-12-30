@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VirtualFileSystemAdapter } from '@petroglyph/fs';
-import { RawContentRenderer } from '@petroglyph/ssr';
+import { RawContentRenderer, ServerSideRenderer } from '@petroglyph/ssr';
 import { createCave } from '../cave';
 import {
   NoteNotFoundError,
@@ -414,6 +414,83 @@ This note has no frontmatter at all.`,
       const note = await cave.notes.get('Notes/my-note.md');
 
       await expect(cave.notes.render(note)).rejects.toThrow(RendererNotConfiguredError);
+    });
+
+    it('should auto-configure ServerSideRenderer with file system resolvers', async () => {
+      const renderer = new ServerSideRenderer();
+
+      // Before createCave, renderer is not configured
+      expect(renderer.isConfigured).toBe(false);
+
+      const cave = createCave({
+        fileSystem: fs,
+        renderer,
+      });
+
+      // After createCave, renderer should be auto-configured
+      expect(renderer.isConfigured).toBe(true);
+
+      const note = await cave.notes.get('Notes/my-note.md');
+      const result = await cave.notes.render(note);
+
+      // Should render with WikiLinks transformed
+      expect(result.content).toContain('<h1>');
+    });
+
+    it('should render WikiLinks with ServerSideRenderer', async () => {
+      const fsWithLinks = new VirtualFileSystemAdapter({
+        'note-with-links.md': `---
+title: Links Test
+---
+# Test Note
+
+Check [[another-note]] and see ![[image.png]].
+`,
+        'another-note.md': `# Another Note`,
+      });
+
+      const cave = createCave({
+        fileSystem: fsWithLinks,
+        renderer: new ServerSideRenderer({ sanitize: false }),
+      });
+
+      const note = await cave.notes.get('note-with-links.md');
+      const result = await cave.notes.render(note);
+
+      // WikiLinks should be transformed to anchor tags
+      expect(result.content).toContain('<a');
+      expect(result.content).toContain('obsidian-internal-link');
+
+      // Embeds should be transformed
+      expect(result.content).toContain('obsidian-embed');
+    });
+  });
+
+  describe('metadata', () => {
+    it('should extract metadata when loading notes', async () => {
+      const fsWithContent = new VirtualFileSystemAdapter({
+        'test.md': `---
+title: Test
+---
+# Heading
+
+This note has [[a link]] and #tag.
+
+- List item 1
+- [ ] Task item
+`,
+      });
+
+      const cave = createCave({ fileSystem: fsWithContent });
+      const note = await cave.notes.get('test.md');
+
+      expect(note.metadata).toBeDefined();
+      expect(note.metadata.headings).toHaveLength(1);
+      expect(note.metadata.headings[0]!.text).toBe('Heading');
+      expect(note.metadata.links.length).toBeGreaterThan(0);
+      expect(note.metadata.tags).toHaveLength(1);
+      expect(note.metadata.tags[0]!.tag).toBe('tag');
+      expect(note.metadata.listItems.length).toBeGreaterThan(0);
     });
   });
 });
