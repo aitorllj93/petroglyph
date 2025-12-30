@@ -1,0 +1,47 @@
+{
+  "name": "@petroglyph/bases",
+  "version": "0.1.0",
+  "description": "Bases for Petroglyph. Provides Base namespace for managing bases.",
+  "type": "module",
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/bases"
+  },
+  "keywords": [
+    "pkm",
+    "obsidian",
+    "bases",
+    "base"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "dev": "bunup --watch",
+    "build": "bunup",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./view-executor": {
+      "types": "./dist/view-executor.d.ts",
+      "default": "./dist/view-executor.js"
+    }
+  },
+  "devDependencies": {
+    "@petroglyph/typescript-config": "*",
+    "@types/node": "^22.13.10",
+    "typescript": "latest"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

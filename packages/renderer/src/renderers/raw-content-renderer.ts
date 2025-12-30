@@ -98,6 +98,14 @@ export class RawContentRenderer implements IRenderer {
     const rawFrontmatter = match[1] ?? '';
     const contentWithoutFrontmatter = content.slice(match[0].length);
 
+    if (rawFrontmatter === '') {
+      return {
+        content: contentWithoutFrontmatter,
+        frontmatter: {},
+        hasFrontmatter: true,
+      };
+    }
+
     try {
       const parsed = this.frontmatterParser(rawFrontmatter);
       return {

@@ -35,6 +35,7 @@
     }
   },
   "dependencies": {
+    "@petroglyph/bases": "^0.1.0",
     "@petroglyph/fs": "^0.1.0",
     "@petroglyph/search": "^0.1.0",
     "@petroglyph/renderer": "^0.1.0",

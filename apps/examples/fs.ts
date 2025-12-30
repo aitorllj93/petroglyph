@@ -6,6 +6,7 @@ import { createCave } from '@petroglyph/core';
 import { LocalFileSystem } from '@petroglyph/fs/local';
 import { RemarkRenderer } from '@petroglyph/renderer/remark';
 import { BM25SearchEngine } from '@petroglyph/search/bm25';
+import { BaseViewExecutor } from '@petroglyph/bases/view-executor';
 
 const CAVE_DIR = ENV.CAVE_DIR;
 
@@ -16,7 +17,8 @@ if (!CAVE_DIR) {
 const cave = await createCave({
   fileSystem: new LocalFileSystem(CAVE_DIR),
   renderer: new RemarkRenderer(),
-  searchEngine: new BM25SearchEngine()
+  searchEngine: new BM25SearchEngine(),
+  viewExecutor: new BaseViewExecutor()
 });
 
 const articleSchema = z.object({
@@ -36,10 +38,10 @@ const articleSchema = z.object({
 
 const notes = await cave.notes.typed(articleSchema).search('5 plugins para potenciar los mapas mentales en Obsidian Canvas - XDA');
 
-const firstNote = notes.items[1]!;
+const firstResult = notes.items[1]!;
 
-console.log(firstNote.frontmatter)
+console.log(firstResult.note.frontmatter)
 
-const { content, metadata } = await cave.notes.render(firstNote);
+const { content, metadata } = await cave.notes.render(firstResult.note);
 
 console.log(content);
