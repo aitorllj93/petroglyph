@@ -57,3 +57,48 @@ export function filenameMatches(
   return nameWithoutExt.toLowerCase().includes(term.toLowerCase());
 }
 
+/**
+ * Represents a match location within text
+ */
+export interface TextMatch {
+  /** The matching text */
+  text: string;
+  /** Start index in the source text */
+  start: number;
+  /** End index in the source text */
+  end: number;
+}
+
+/**
+ * Find all occurrences of a search term in text
+ * @param text - Text to search in
+ * @param term - Search term
+ * @param caseSensitive - Whether to match case
+ * @returns Array of matches with positions
+ */
+export function findMatches(
+  text: string,
+  term: string,
+  caseSensitive = false
+): TextMatch[] {
+  if (!term) return [];
+
+  const matches: TextMatch[] = [];
+  const searchText = caseSensitive ? text : text.toLowerCase();
+  const searchTerm = caseSensitive ? term : term.toLowerCase();
+
+  let startIndex = 0;
+  let index: number;
+
+  while ((index = searchText.indexOf(searchTerm, startIndex)) !== -1) {
+    matches.push({
+      text: text.slice(index, index + term.length),
+      start: index,
+      end: index + term.length,
+    });
+    startIndex = index + 1;
+  }
+
+  return matches;
+}
+

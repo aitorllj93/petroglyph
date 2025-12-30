@@ -282,7 +282,7 @@ export interface PaginatedResult<T> {
 }
 
 // ============================================
-// Search Options
+// Search Options & Results
 // ============================================
 
 /**
@@ -295,6 +295,32 @@ export interface SearchOptions {
   contentOnly?: boolean;
   /** Case-sensitive search (default: false) */
   caseSensitive?: boolean;
+}
+
+/**
+ * A match location within the note content or filename
+ */
+export interface SearchMatch {
+  /** The matching text snippet */
+  text: string;
+  /** Start index in the source text */
+  start: number;
+  /** End index in the source text */
+  end: number;
+  /** Where the match was found */
+  field: 'content' | 'filename';
+}
+
+/**
+ * A note wrapped with search result metadata
+ */
+export interface NoteSearchResult<T = Record<string, unknown>> {
+  /** The matched note */
+  note: Note<T>;
+  /** BM25 relevance score (1.0 when search engine is not available) */
+  score: number;
+  /** Text matches for the search term */
+  matches: SearchMatch[];
 }
 
 /**
@@ -353,11 +379,12 @@ export interface ITypedNotesNamespace<T> {
    * Search notes that match the schema
    * @param term - Search term
    * @param options - Search and pagination options
+   * @returns Paginated search results with score and matches
    */
   search(
     term: string,
     options?: SearchOptions & PaginationOptions
-  ): Promise<PaginatedResult<Note<T>>>;
+  ): Promise<PaginatedResult<NoteSearchResult<T>>>;
 }
 
 /**
@@ -381,11 +408,12 @@ export interface INotesNamespace {
    * Search notes by term (searches in filename and content)
    * @param term - Search term
    * @param options - Search and pagination options
+   * @returns Paginated search results with score and matches
    */
   search(
     term: string,
     options?: SearchOptions & PaginationOptions
-  ): Promise<PaginatedResult<Note>>;
+  ): Promise<PaginatedResult<NoteSearchResult>>;
 
   /**
    * Create a new note

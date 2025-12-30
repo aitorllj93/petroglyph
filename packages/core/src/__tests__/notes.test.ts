@@ -230,7 +230,7 @@ This note has no frontmatter at all.`,
       const result = await cave.notes.search('deep');
 
       expect(result.items).toHaveLength(1);
-      expect(result.items[0]!.name).toBe('deep-note');
+      expect(result.items[0]!.note.name).toBe('deep-note');
       expect(result.total).toBe(1);
     });
 
@@ -239,7 +239,7 @@ This note has no frontmatter at all.`,
       const result = await cave.notes.search('journal entry');
 
       expect(result.items).toHaveLength(1);
-      expect(result.items[0]!.path).toBe('Journal/my-note.md');
+      expect(result.items[0]!.note.path).toBe('Journal/my-note.md');
     });
 
     it('should search both filename and content by default', async () => {
@@ -264,7 +264,7 @@ This note has no frontmatter at all.`,
       const result = await cave.notes.search('nested folder', { contentOnly: true });
 
       expect(result.items).toHaveLength(1);
-      expect(result.items[0]!.name).toBe('deep-note');
+      expect(result.items[0]!.note.name).toBe('deep-note');
     });
 
     it('should be case-insensitive by default', async () => {
@@ -310,6 +310,37 @@ This note has no frontmatter at all.`,
         expect(page2.items.length).toBeGreaterThan(0);
         expect(page2.total).toBe(totalMatches);
       }
+    });
+
+    it('should return score and matches in search results', async () => {
+      const cave = await createCave({ fileSystem: fs });
+      const result = await cave.notes.search('deep');
+
+      expect(result.items).toHaveLength(1);
+
+      const searchResult = result.items[0]!;
+      expect(searchResult.score).toBeDefined();
+      expect(searchResult.score).toBeGreaterThan(0);
+      expect(searchResult.matches).toBeDefined();
+      expect(searchResult.matches.length).toBeGreaterThan(0);
+
+      // Should have match in filename
+      const filenameMatch = searchResult.matches.find((m) => m.field === 'filename');
+      expect(filenameMatch).toBeDefined();
+      expect(filenameMatch!.text).toBe('deep');
+    });
+
+    it('should return content matches with correct positions', async () => {
+      const cave = await createCave({ fileSystem: fs });
+      const result = await cave.notes.search('nested folder', { contentOnly: true });
+
+      expect(result.items).toHaveLength(1);
+
+      const searchResult = result.items[0]!;
+      const contentMatch = searchResult.matches.find((m) => m.field === 'content');
+      expect(contentMatch).toBeDefined();
+      expect(contentMatch!.start).toBeGreaterThanOrEqual(0);
+      expect(contentMatch!.end).toBeGreaterThan(contentMatch!.start);
     });
   });
 

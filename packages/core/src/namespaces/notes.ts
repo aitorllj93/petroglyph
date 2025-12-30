@@ -12,6 +12,8 @@ import type {
   UpdateNoteOptions,
   PaginationOptions,
   PaginatedResult,
+  NoteSearchResult,
+  SearchMatch,
 } from '../types';
 import {
   NoteNotFoundError,
@@ -30,6 +32,7 @@ import {
   isMarkdownFile,
   contentMatches,
   filenameMatches,
+  findMatches,
   extractMetadata,
   paginateArray,
 } from '../utils';
@@ -118,55 +121,102 @@ export class NotesNamespace implements INotesNamespace {
   async search(
     term: string,
     options?: SearchOptions & PaginationOptions
-  ): Promise<PaginatedResult<Note>> {
+  ): Promise<PaginatedResult<NoteSearchResult>> {
+    const caseSensitive = options?.caseSensitive ?? false;
+
     // Use search engine if available for better relevance ranking
     if (this.searchEngine && !options?.filenameOnly) {
       const results = this.searchEngine.search(term);
 
-      // Map search results back to notes
-      const notes: Note[] = [];
+      // Map search results back to notes with scores and matches
+      const searchResults: NoteSearchResult[] = [];
       for (const result of results) {
         try {
           const note = await this.loadNote(result.id);
-          notes.push(note);
+
+          // If caseSensitive option is provided, we need to post-filter
+          if (caseSensitive && !contentMatches(note.content, term, true)) {
+            continue;
+          }
+
+          const matches = this.extractMatches(note, term, caseSensitive, options);
+          searchResults.push({
+            note,
+            score: result.score,
+            matches,
+          });
         } catch {
           // Skip notes that can't be loaded (may have been deleted)
         }
       }
 
-      // If caseSensitive option is provided, we need to post-filter
-      let filteredNotes = notes;
-      if (options?.caseSensitive) {
-        filteredNotes = notes.filter((note) =>
-          contentMatches(note.content, term, true)
-        );
-      }
-
-      return paginateArray(filteredNotes, options);
+      return paginateArray(searchResults, options);
     }
 
     // Fallback to simple substring matching
     const allNotesResult = await this.listAll();
-    const caseSensitive = options?.caseSensitive ?? false;
+    const searchResults: NoteSearchResult[] = [];
 
-    const filteredNotes = allNotesResult.items.filter((note) => {
+    for (const note of allNotesResult.items) {
       const searchFilename = !options?.contentOnly;
       const searchContent = !options?.filenameOnly;
 
-      let matches = false;
+      const hasFilenameMatch =
+        searchFilename && filenameMatches(note.name, term, caseSensitive);
+      const hasContentMatch =
+        searchContent && contentMatches(note.content, term, caseSensitive);
 
-      if (searchFilename) {
-        matches = matches || filenameMatches(note.name, term, caseSensitive);
+      if (hasFilenameMatch || hasContentMatch) {
+        const matches = this.extractMatches(note, term, caseSensitive, options);
+        searchResults.push({
+          note,
+          score: 1.0, // No ranking available without search engine
+          matches,
+        });
       }
+    }
 
-      if (searchContent) {
-        matches = matches || contentMatches(note.content, term, caseSensitive);
+    return paginateArray(searchResults, options);
+  }
+
+  /**
+   * Extract match locations from a note for a search term
+   */
+  private extractMatches(
+    note: Note,
+    term: string,
+    caseSensitive: boolean,
+    options?: SearchOptions
+  ): SearchMatch[] {
+    const matches: SearchMatch[] = [];
+
+    // Search in filename
+    if (!options?.contentOnly) {
+      const filenameTextMatches = findMatches(note.name, term, caseSensitive);
+      for (const match of filenameTextMatches) {
+        matches.push({
+          text: match.text,
+          start: match.start,
+          end: match.end,
+          field: 'filename',
+        });
       }
+    }
 
-      return matches;
-    });
+    // Search in content
+    if (!options?.filenameOnly) {
+      const contentTextMatches = findMatches(note.content, term, caseSensitive);
+      for (const match of contentTextMatches) {
+        matches.push({
+          text: match.text,
+          start: match.start,
+          end: match.end,
+          field: 'content',
+        });
+      }
+    }
 
-    return paginateArray(filteredNotes, options);
+    return matches;
   }
 
   /**

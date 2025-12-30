@@ -7,6 +7,7 @@ import type {
   SearchOptions,
   PaginationOptions,
   PaginatedResult,
+  NoteSearchResult,
 } from '../types';
 import { InvalidFrontmatterError } from '../errors';
 import { paginateArray } from '../utils';
@@ -69,23 +70,30 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
   async search(
     term: string,
     options?: SearchOptions & PaginationOptions
-  ): Promise<PaginatedResult<Note<T>>> {
+  ): Promise<PaginatedResult<NoteSearchResult<T>>> {
     // Get all search results from parent (without pagination - we'll paginate the filtered result)
     const { offset, limit, cursor, ...searchOptions } = options ?? {};
     const results = await this.notes.search(term, searchOptions);
-    const typedNotes: Note<T>[] = [];
+    const typedResults: NoteSearchResult<T>[] = [];
 
-    for (const note of results.items) {
-      const validated = this.validateFrontmatter(note.frontmatter, note.path);
+    for (const result of results.items) {
+      const validated = this.validateFrontmatter(
+        result.note.frontmatter,
+        result.note.path
+      );
       if (validated.success) {
-        typedNotes.push({
-          ...note,
-          frontmatter: validated.data,
+        typedResults.push({
+          note: {
+            ...result.note,
+            frontmatter: validated.data,
+          },
+          score: result.score,
+          matches: result.matches,
         });
       }
     }
 
-    return paginateArray(typedNotes, { offset, limit, cursor });
+    return paginateArray(typedResults, { offset, limit, cursor });
   }
 
   /**

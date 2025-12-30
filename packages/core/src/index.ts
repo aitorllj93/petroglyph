@@ -15,6 +15,9 @@ export type {
   // Pagination types
   PaginationOptions,
   PaginatedResult,
+  // Search result types
+  SearchMatch,
+  NoteSearchResult,
   // Metadata types
   Position,
   Link,

@@ -199,7 +199,7 @@ Different content.`);
       const result = await cave.notes.typed(bookSchema).search('classic');
 
       expect(result.items).toHaveLength(1);
-      expect(result.items[0]!.frontmatter.title).toBe('The Great Gatsby');
+      expect(result.items[0]!.note.frontmatter.title).toBe('The Great Gatsby');
     });
 
     it('should return empty result when search matches non-typed notes', async () => {
@@ -228,7 +228,7 @@ Different content.`);
 
       // Only article-1.md has 'article' in the filename
       expect(result.items).toHaveLength(1);
-      expect(result.items[0]!.path).toBe('Articles/article-1.md');
+      expect(result.items[0]!.note.path).toBe('Articles/article-1.md');
     });
 
     it('should support pagination for search results', async () => {
@@ -242,6 +242,19 @@ Different content.`);
       const page2 = await cave.notes.typed(bookSchema).search('book', { cursor: page1.nextCursor });
       expect(page2.items).toHaveLength(1);
       expect(page2.hasMore).toBe(false);
+    });
+
+    it('should preserve score and matches from parent search', async () => {
+      const cave = await createCave({ fileSystem: fs });
+      const result = await cave.notes.typed(bookSchema).search('classic');
+
+      expect(result.items).toHaveLength(1);
+
+      const searchResult = result.items[0]!;
+      expect(searchResult.score).toBeDefined();
+      expect(searchResult.score).toBeGreaterThan(0);
+      expect(searchResult.matches).toBeDefined();
+      expect(searchResult.matches.length).toBeGreaterThan(0);
     });
   });
 
