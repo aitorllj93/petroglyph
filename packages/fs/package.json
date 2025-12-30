@@ -1,22 +1,43 @@
 {
   "name": "@petroglyph/fs",
+  "version": "0.0.1",
+  "description": "File system adapters for Petroglyph. Provides LocalFileSystem and VirtualFileSystem implementations.",
   "type": "module",
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/fs"
+  },
+  "keywords": [
+    "pkm",
+    "obsidian",
+    "file-system",
+    "filesystem",
+    "adapter"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "dev": "tsc --watch",
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "bun run build"
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./local": {
-      "types": "./src/adapters/file-system.ts",
+      "types": "./dist/adapters/file-system.d.ts",
       "default": "./dist/adapters/file-system.js"
     },
     "./virtual": {
-      "types": "./src/adapters/virtual-file-system.ts",
+      "types": "./dist/adapters/virtual-file-system.d.ts",
       "default": "./dist/adapters/virtual-file-system.js"
     }
   },
@@ -27,5 +48,8 @@
     "@types/node": "^22.13.10",
     "typescript": "latest",
     "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

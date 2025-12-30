@@ -1,22 +1,45 @@
 {
   "name": "@petroglyph/renderer",
+  "version": "0.0.1",
+  "description": "Markdown renderers for Petroglyph. Supports Obsidian-flavored Markdown with wikilinks, callouts, and embeds.",
   "type": "module",
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/renderer"
+  },
+  "keywords": [
+    "pkm",
+    "obsidian",
+    "markdown",
+    "renderer",
+    "remark",
+    "rehype",
+    "wikilinks"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "dev": "tsc --watch",
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "bun run build"
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./remark": {
-      "types": "./src/renderers/remark-renderer.ts",
+      "types": "./dist/renderers/remark-renderer.d.ts",
       "default": "./dist/renderers/remark-renderer.js"
     },
     "./raw": {
-      "types": "./src/renderers/raw-content-renderer.ts",
+      "types": "./dist/renderers/raw-content-renderer.d.ts",
       "default": "./dist/renderers/raw-content-renderer.js"
     }
   },
@@ -39,5 +62,8 @@
     "@vitest/coverage-istanbul": "^3.2.4",
     "typescript": "latest",
     "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

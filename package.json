@@ -5,7 +5,9 @@
     "test": "turbo run test",
     "test:projects": "vitest run",
     "test:projects:watch": "vitest --watch",
-    "view-report": "turbo run view-report"
+    "view-report": "turbo run view-report",
+    "build": "turbo run build",
+    "publish:packages": "turbo run build && npm publish --workspace=@petroglyph/core --workspace=@petroglyph/fs --workspace=@petroglyph/renderer --workspace=@petroglyph/search --workspace=@petroglyph/vitest-config"
   },
   "devDependencies": {
     "@petroglyph/vitest-config": "*",

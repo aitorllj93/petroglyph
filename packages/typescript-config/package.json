@@ -1,8 +1,14 @@
 {
   "name": "@petroglyph/typescript-config",
   "version": "0.0.0",
+  "description": "Shared TypeScript configurations for Petroglyph packages.",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/typescript-config"
+  },
   "publishConfig": {
     "access": "public"
   },

@@ -1,22 +1,43 @@
 {
   "name": "@petroglyph/core",
   "version": "0.0.1",
+  "description": "Core library for working with Personal Knowledge Management (PKM) systems. Fully compatible with Obsidian.",
   "type": "module",
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "pkm",
+    "obsidian",
+    "markdown",
+    "notes",
+    "knowledge-management",
+    "wikilinks"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "dev": "tsc --watch",
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "bun run build"
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
   "dependencies": {
-    "@petroglyph/fs": "*",
-    "@petroglyph/search": "*",
-    "@petroglyph/renderer": "*"
+    "@petroglyph/fs": "^0.0.1",
+    "@petroglyph/search": "^0.0.1",
+    "@petroglyph/renderer": "^0.0.1"
   },
   "peerDependencies": {
     "zod": "^3.0.0 || ^4.0.0"
@@ -33,5 +54,8 @@
     "typescript": "latest",
     "vitest": "^3.2.4",
     "zod": "^4.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

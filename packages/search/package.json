@@ -1,19 +1,40 @@
 {
   "name": "@petroglyph/search",
   "version": "0.0.1",
+  "description": "Search engine for Petroglyph. Provides BM25-based full-text search for notes and content.",
   "type": "module",
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aitorllj93/petroglyph.git",
+    "directory": "packages/search"
+  },
+  "keywords": [
+    "pkm",
+    "obsidian",
+    "search",
+    "bm25",
+    "full-text-search",
+    "search-engine"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "dev": "tsc --watch",
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "bun run build"
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./bm25": {
-      "types": "./src/bm25-engine.ts",
+      "types": "./dist/bm25-engine.d.ts",
       "default": "./dist/bm25-engine.js"
     }
   },
@@ -23,6 +44,9 @@
     "@vitest/coverage-istanbul": "^3.2.4",
     "typescript": "latest",
     "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
 

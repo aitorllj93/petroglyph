@@ -71,11 +71,15 @@ const notes = await cave.notes.typed(bookSchema).search('my-search term');
 
 ```ts
 import { createCave } from '@petroglyph/core';
+import { LocalFileSystem } from '@petroglyph/fs/local';
 import { RemarkRenderer } from '@petroglyph/renderer/remark';
+import { BM25SearchEngine } from '@petroglyph/search/bm25';
+
 
 const cave = await createCave({
   fileSystem: new LocalFileSystem('path-to-folder'),
-  renderer: new RemarkRenderer() // auto-configures with fs for WikiLink resolution
+  renderer: new RemarkRenderer(),
+  searchEngine: new BM25SearchEngine(),
 });
 
 const note = await cave.notes.get('Notes/my-note-1.md');
