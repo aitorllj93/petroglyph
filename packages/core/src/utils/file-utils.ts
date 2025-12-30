@@ -218,6 +218,26 @@ export function isMarkdownPath(path: string): boolean {
 }
 
 /**
+ * Check if a path is a base file (.base extension)
+ * @param path - File path
+ * @returns True if base file
+ */
+export function isBasePath(path: string): boolean {
+  return path.toLowerCase().endsWith('.base');
+}
+
+/**
+ * Check if a path is an Obsidian special file (markdown, base, canvas)
+ * These files are handled by dedicated namespaces and should be excluded from the files namespace
+ * @param path - File path
+ * @returns True if it's a special Obsidian file
+ */
+export function isObsidianSpecialPath(path: string): boolean {
+  const lower = path.toLowerCase();
+  return lower.endsWith('.md') || lower.endsWith('.base') || lower.endsWith('.canvas');
+}
+
+/**
  * Normalize a file path (without adding .md extension)
  * @param path - Path to normalize
  * @returns Normalized path

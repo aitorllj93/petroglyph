@@ -1,8 +1,8 @@
 import type { IFileSystem } from '@petroglyph/fs';
 import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
-import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace } from './types';
-import { NotesNamespace, NoteChangeCallback, FilesNamespace } from './namespaces';
+import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace, IBasesNamespace } from './types';
+import { NotesNamespace, NoteChangeCallback, FilesNamespace, BasesNamespace } from './namespaces';
 import { NoteIndex, parseFrontmatter } from './utils';
 
 /**
@@ -185,6 +185,7 @@ function createResolvers(
 class Cave implements ICave {
   readonly notes: INotesNamespace;
   readonly files: IFilesNamespace;
+  readonly bases: IBasesNamespace;
   private readonly fs: IFileSystem;
   private readonly renderer?: IConfigurableRenderer;
   private readonly searchEngine?: ISearchEngine;
@@ -231,6 +232,13 @@ class Cave implements ICave {
     this.files = new FilesNamespace(
       options.fileSystem,
       options.metadataExtractors
+    );
+
+    // Create the bases namespace
+    this.bases = new BasesNamespace(
+      options.fileSystem,
+      this.notes,
+      options.viewExecutor
     );
   }
 

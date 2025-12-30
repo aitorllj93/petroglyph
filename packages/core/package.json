@@ -37,7 +37,8 @@
   "dependencies": {
     "@petroglyph/fs": "^0.1.0",
     "@petroglyph/search": "^0.1.0",
-    "@petroglyph/renderer": "^0.1.0"
+    "@petroglyph/renderer": "^0.1.0",
+    "yaml": "^2.7.0"
   },
   "peerDependencies": {
     "zod": "^3.0.0 || ^4.0.0"

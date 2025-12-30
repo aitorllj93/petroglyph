@@ -349,6 +349,8 @@ export interface CaveOptions {
   renderer?: IRenderer;
   /** Optional search engine for full-text search */
   searchEngine?: ISearchEngine;
+  /** Optional view executor for executing base views */
+  viewExecutor?: IViewExecutor;
   /**
    * Automatically refresh the note index when notes are created or deleted.
    * When false (default), you must call cave.refresh() manually after external changes.
@@ -666,6 +668,342 @@ export interface IFilesNamespace {
   move(id: string, dest: string): Promise<CaveFile>;
 }
 
+// ============================================
+// Base Types (Obsidian Bases / .base files)
+// ============================================
+
+/**
+ * Filter group for base queries (recursive structure)
+ */
+export type BaseFilterGroup =
+  | { and: BaseFilter[] }
+  | { or: BaseFilter[] }
+  | { not: BaseFilter };
+
+/**
+ * Filter expression - either a string query or a filter group
+ */
+export type BaseFilter = string | BaseFilterGroup;
+
+/**
+ * View types supported by Obsidian Bases
+ */
+export type BaseViewType =
+  | 'table'
+  | 'cards'
+  | 'map'
+  | 'tasknotesKanban'
+  | 'tasknotesMiniCalendar'
+  | 'tasknotesCalendar';
+
+/**
+ * Sort direction
+ */
+export type SortDirection = 'ASC' | 'DESC';
+
+/**
+ * Group by configuration
+ */
+export interface BaseGroupBy {
+  /** Property to group by */
+  property: string;
+  /** Sort direction for groups */
+  direction: SortDirection;
+}
+
+/**
+ * Sort configuration
+ */
+export interface BaseSort {
+  /** Property to sort by */
+  property: string;
+  /** Sort direction */
+  direction: SortDirection;
+}
+
+/**
+ * Common properties for all view types
+ */
+export interface BaseViewCommon {
+  /** View type */
+  type: BaseViewType;
+  /** Optional view name */
+  name?: string;
+  /** Optional filters specific to this view */
+  filters?: BaseFilter;
+  /** Group by configuration */
+  groupBy?: BaseGroupBy;
+  /** Order of items (array of IDs) */
+  order?: string[];
+  /** Sort configurations */
+  sort?: BaseSort[];
+}
+
+/**
+ * Table view configuration
+ */
+export interface TableView extends BaseViewCommon {
+  type: 'table';
+  /** Column sizes by property name */
+  columnSize?: Record<string, number>;
+}
+
+/**
+ * Cards view configuration
+ */
+export interface CardsView extends BaseViewCommon {
+  type: 'cards';
+  /** Property to use as card image */
+  image?: string;
+}
+
+/**
+ * Map view configuration
+ */
+export interface MapView extends BaseViewCommon {
+  type: 'map';
+  /** Property containing coordinates (e.g., "note.coordinates") */
+  coordinates?: string;
+  /** Default center (e.g., "[50.07, 36.4]") */
+  center?: string;
+  /** Default zoom level */
+  defaultZoom?: number;
+  /** Property for marker icon */
+  markerIcon?: string;
+  /** Property for marker color */
+  markerColor?: string;
+}
+
+/**
+ * Kanban view configuration
+ */
+export interface KanbanView extends BaseViewCommon {
+  type: 'tasknotesKanban';
+  /** Order of columns */
+  columnOrder?: string[];
+  /** Column width in pixels */
+  columnWidth?: number;
+  /** Enable search in kanban */
+  enableSearch?: boolean;
+  /** Hide columns with no items */
+  hideEmptyColumns?: boolean;
+}
+
+/**
+ * Mini calendar view configuration
+ */
+export interface MiniCalendarView extends BaseViewCommon {
+  type: 'tasknotesMiniCalendar';
+  /** Property containing the date */
+  dateProperty?: string;
+}
+
+/**
+ * Calendar options for full calendar view
+ */
+export interface CalendarOptions {
+  /** Calendar view type */
+  calendarView?: 'listWeek' | 'timeGridWeek';
+  /** Custom day count */
+  customDayCount?: number;
+  /** First day of week (0-6) */
+  firstDay?: number;
+  /** Number of days in list view */
+  listDayCount?: number;
+  /** Show due dates */
+  showDue?: boolean;
+  /** Show property-based events */
+  showPropertyBasedEvents?: boolean;
+  /** Show recurring events */
+  showRecurring?: boolean;
+  /** Show scheduled events */
+  showScheduled?: boolean;
+  /** Show time blocks */
+  showTimeBlocks?: boolean;
+  /** Show time entries */
+  showTimeEntries?: boolean;
+  /** Slot duration (e.g., "00:30:00") */
+  slotDuration?: string;
+  /** Minimum time slot (e.g., "06:00:00") */
+  slotMinTime?: string;
+  /** Maximum time slot (e.g., "22:00:00") */
+  slotMaxTime?: string;
+  /** Property for start date */
+  startDateProperty?: string;
+  /** Property for title */
+  titleProperty?: string;
+}
+
+/**
+ * Full calendar view configuration
+ */
+export interface CalendarView extends BaseViewCommon {
+  type: 'tasknotesCalendar';
+  /** Property containing the date */
+  dateProperty?: string;
+  /** Calendar-specific options */
+  options?: CalendarOptions;
+}
+
+/**
+ * Union type for all view configurations
+ */
+export type BaseView =
+  | TableView
+  | CardsView
+  | MapView
+  | KanbanView
+  | MiniCalendarView
+  | CalendarView;
+
+/**
+ * Property configuration in a base
+ */
+export interface BaseProperty {
+  /** Display name for the property */
+  displayName?: string;
+}
+
+/**
+ * Represents an Obsidian Base (.base file)
+ */
+export interface Base {
+  /** Unique identifier - relative path from cave root */
+  id: string;
+  /** Name without extension */
+  name: string;
+  /** Full path relative to cave root */
+  path: string;
+  /** Global filters applied to all views */
+  filters?: BaseFilter;
+  /** Property configurations */
+  properties?: Record<string, BaseProperty>;
+  /** Formula definitions */
+  formulas?: Record<string, string>;
+  /** Views defined in the base */
+  views: BaseView[];
+  /** Original raw content (YAML) */
+  rawContent: string;
+  /** File creation timestamp */
+  createdAt: Date;
+  /** File modification timestamp */
+  modifiedAt: Date;
+}
+
+/**
+ * Options for getting a base
+ */
+export interface GetBaseOptions {
+  /**
+   * Reference path for nearest resolution.
+   * When provided, resolves ambiguous base names relative to this path.
+   */
+  nearest?: string;
+}
+
+/**
+ * Options for searching bases
+ */
+export interface BaseSearchOptions {
+  /** Search only in filenames */
+  filenameOnly?: boolean;
+  /** Search only in path */
+  pathOnly?: boolean;
+  /** Case-sensitive search (default: false) */
+  caseSensitive?: boolean;
+}
+
+/**
+ * A match location within the base name or path
+ */
+export interface BaseSearchMatch {
+  /** The matching text snippet */
+  text: string;
+  /** Start index in the source text */
+  start: number;
+  /** End index in the source text */
+  end: number;
+  /** Where the match was found */
+  field: 'filename' | 'path';
+}
+
+/**
+ * A base wrapped with search result metadata
+ */
+export interface BaseSearchResult {
+  /** The matched base */
+  base: Base;
+  /** Relevance score (1.0 for simple matching) */
+  score: number;
+  /** Text matches for the search term */
+  matches: BaseSearchMatch[];
+}
+
+/**
+ * Result of executing a view
+ */
+export interface ViewData {
+  /** The type of view that was executed */
+  type: BaseViewType;
+  /** The view configuration */
+  view: BaseView;
+  /** Items returned by the view execution */
+  items: Note[];
+}
+
+/**
+ * Interface for view executors (executes base views against notes)
+ */
+export interface IViewExecutor {
+  /**
+   * Execute a view against a set of notes
+   * @param base - The base containing the view
+   * @param view - The view configuration to execute
+   * @param notes - The notes to filter/process
+   * @returns The view data with filtered/processed items
+   */
+  execute(base: Base, view: BaseView, notes: Note[]): Promise<ViewData>;
+}
+
+/**
+ * Bases namespace providing operations for Obsidian Base files
+ */
+export interface IBasesNamespace {
+  /**
+   * List all bases in the cave
+   * @param options - Pagination options
+   */
+  listAll(options?: PaginationOptions): Promise<PaginatedResult<Base>>;
+
+  /**
+   * Get a base by ID (path or name)
+   * @param id - Base identifier
+   * @param options - Get options
+   */
+  get(id: string, options?: GetBaseOptions): Promise<Base>;
+
+  /**
+   * Search bases by term (searches in filename and path)
+   * @param term - Search term
+   * @param options - Search and pagination options
+   * @returns Paginated search results with score and matches
+   */
+  search(
+    term: string,
+    options?: BaseSearchOptions & PaginationOptions
+  ): Promise<PaginatedResult<BaseSearchResult>>;
+
+  /**
+   * Execute a view from a base
+   * @param base - The base containing the view
+   * @param viewId - View name or index (0-based)
+   * @returns The view data with items
+   * @throws ViewNotFoundError if view doesn't exist
+   * @throws ViewExecutorNotConfiguredError if no executor is configured
+   */
+  executeView(base: Base, viewId: string | number): Promise<ViewData>;
+}
+
 /**
  * The main Cave interface providing access to all namespaces
  */
@@ -676,6 +1014,9 @@ export interface ICave {
   /** Files namespace for non-markdown file operations */
   files: IFilesNamespace;
 
+  /** Bases namespace for Obsidian Base file operations */
+  bases: IBasesNamespace;
+
   /**
    * Refresh the internal note index.
    * Call this after adding/removing notes outside of the Cave API.
@@ -683,7 +1024,6 @@ export interface ICave {
   refresh(): Promise<void>;
 
   // Future namespaces:
-  // bases: IBasesNamespace;
   // canvases: ICanvasesNamespace;
 }
 

@@ -23,7 +23,7 @@ import {
   getExtension,
   getMimeType,
   getFilename,
-  isMarkdownPath,
+  isObsidianSpecialPath,
   isTextFile,
   findFileMatches,
 } from '../utils/file-utils';
@@ -286,7 +286,7 @@ export class FilesNamespace implements IFilesNamespace {
       if (entry.isDirectory) {
         const subPaths = await this.getAllFilePaths(entry.path);
         paths.push(...subPaths);
-      } else if (!isMarkdownPath(entry.path)) {
+      } else if (!isObsidianSpecialPath(entry.path)) {
         paths.push(entry.path);
       }
     }

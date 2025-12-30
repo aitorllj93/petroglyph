@@ -137,3 +137,77 @@ export class AmbiguousFileError extends PetroglyphError {
   }
 }
 
+// ============================================
+// Base Errors
+// ============================================
+
+/**
+ * Thrown when a base is not found
+ */
+export class BaseNotFoundError extends PetroglyphError {
+  readonly baseId: string;
+
+  constructor(baseId: string) {
+    super(`Base not found: ${baseId}`);
+    this.name = 'BaseNotFoundError';
+    this.baseId = baseId;
+  }
+}
+
+/**
+ * Thrown when multiple bases match an ambiguous identifier
+ */
+export class AmbiguousBaseError extends PetroglyphError {
+  readonly baseId: string;
+  readonly matches: string[];
+
+  constructor(baseId: string, matches: string[]) {
+    super(
+      `Ambiguous base identifier "${baseId}" matches multiple bases: ${matches.join(', ')}. Use a more specific path or the 'nearest' option.`
+    );
+    this.name = 'AmbiguousBaseError';
+    this.baseId = baseId;
+    this.matches = matches;
+  }
+}
+
+/**
+ * Thrown when a view is not found in a base
+ */
+export class ViewNotFoundError extends PetroglyphError {
+  readonly viewId: string | number;
+  readonly basePath: string;
+
+  constructor(viewId: string | number, basePath: string) {
+    super(`View "${viewId}" not found in base: ${basePath}`);
+    this.name = 'ViewNotFoundError';
+    this.viewId = viewId;
+    this.basePath = basePath;
+  }
+}
+
+/**
+ * Thrown when trying to execute a view without a configured view executor
+ */
+export class ViewExecutorNotConfiguredError extends PetroglyphError {
+  constructor() {
+    super('View executor is not configured. Pass a viewExecutor to createCave() to enable view execution.');
+    this.name = 'ViewExecutorNotConfiguredError';
+  }
+}
+
+/**
+ * Thrown when a base file is invalid or malformed
+ */
+export class InvalidBaseError extends PetroglyphError {
+  readonly basePath: string;
+  readonly parseError?: unknown;
+
+  constructor(basePath: string, reason?: string, parseError?: unknown) {
+    super(`Invalid base file: ${basePath}${reason ? ` (${reason})` : ''}`);
+    this.name = 'InvalidBaseError';
+    this.basePath = basePath;
+    this.parseError = parseError;
+  }
+}
+

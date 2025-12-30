@@ -42,6 +42,29 @@ export type {
   FileSearchMatch,
   FileSearchResult,
   FileContent,
+  // Base types
+  Base,
+  BaseView,
+  BaseViewType,
+  BaseFilter,
+  BaseFilterGroup,
+  BaseGroupBy,
+  BaseSort,
+  BaseProperty,
+  TableView,
+  CardsView,
+  MapView,
+  KanbanView,
+  MiniCalendarView,
+  CalendarView,
+  CalendarOptions,
+  ViewData,
+  IBasesNamespace,
+  IViewExecutor,
+  GetBaseOptions,
+  BaseSearchOptions,
+  BaseSearchMatch,
+  BaseSearchResult,
 } from './types';
 
 // Errors
@@ -57,6 +80,12 @@ export {
   FileNotFoundError,
   FileExistsError,
   AmbiguousFileError,
+  // Base errors
+  BaseNotFoundError,
+  AmbiguousBaseError,
+  ViewNotFoundError,
+  ViewExecutorNotConfiguredError,
+  InvalidBaseError,
 } from './errors';
 
 // Utilities (exported for advanced usage)
@@ -70,5 +99,17 @@ export {
   getMimeType,
   isTextFile,
   getFileType,
+  // Base utilities
+  isBaseFile,
+  getBaseName,
+  normalizeBasePath,
+  parseBaseYaml,
+  getViewByNameOrIndex,
+  isTableView,
+  isCardsView,
+  isMapView,
+  isKanbanView,
+  isMiniCalendarView,
+  isCalendarView,
 } from './utils';
 
