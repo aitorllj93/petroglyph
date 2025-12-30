@@ -54,4 +54,8 @@ const viewResult = await cave.bases.executeView(base, 'Personas');
 
 console.log(viewResult);
 
+const allCanvases = await cave.canvases.listAll();
+
+console.log(allCanvases.items[0]);
+
 // console.log(content);
