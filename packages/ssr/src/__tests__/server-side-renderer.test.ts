@@ -407,25 +407,6 @@ Content`;
     });
   });
 
-  describe('Sync Rendering', () => {
-    it('should render synchronously', () => {
-      const content = '# Heading\n\n[[WikiLink]]';
-      const result = renderer.renderSync(content);
-
-      expect(result.content).toContain('<h1>Heading</h1>');
-      expect(result.content).toContain('WikiLink');
-    });
-
-    it('should produce same result as async', async () => {
-      const content = '**Bold** and [[Link]]';
-
-      const asyncResult = await renderer.render(content);
-      const syncResult = renderer.renderSync(content);
-
-      expect(asyncResult.content).toBe(syncResult.content);
-    });
-  });
-
   describe('Real-world Obsidian Content', () => {
     it('should render complex Obsidian note', async () => {
       const unsanitizedRenderer = new ServerSideRenderer({ sanitize: false });

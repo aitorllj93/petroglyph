@@ -2,7 +2,7 @@ import type { IFileSystemAdapter } from '@petroglyph/fs';
 import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/ssr';
 import type { CaveOptions, ICave, INotesNamespace } from './types';
 import { NotesNamespace, NoteChangeCallback } from './namespaces';
-import { NoteIndex } from './utils';
+import { NoteIndex, parseFrontmatter } from './utils';
 
 /**
  * Check if a renderer is configurable (has the configure method)
@@ -36,14 +36,24 @@ function getFileType(path: string): ResolvedEmbed['type'] {
 }
 
 /**
+ * Maximum depth for recursive embed resolution to prevent infinite loops
+ */
+const MAX_EMBED_DEPTH = 5;
+
+/**
  * Create resolvers that use the NoteIndex for Obsidian-style resolution
  *
  * This provides:
  * - Case-insensitive name matching
  * - Nearest neighbor resolution when multiple notes share the same name
  * - Fast synchronous lookups using the pre-built index
+ * - Async embed resolution with recursive rendering support
  */
-function createResolvers(index: NoteIndex) {
+function createResolvers(
+  index: NoteIndex,
+  fs: IFileSystemAdapter,
+  renderer?: IConfigurableRenderer
+) {
   /**
    * Link resolver - resolves WikiLinks to actual file paths
    * Uses Obsidian-style nearest neighbor resolution
@@ -67,18 +77,76 @@ function createResolvers(index: NoteIndex) {
   };
 
   /**
-   * Embed resolver - resolves embedded content
-   * For note embeds, uses Obsidian-style resolution
-   * For other files (images, etc.), tries direct path
+   * Track current embed depth to prevent infinite recursion
    */
-  const embedResolver = (embed: string, sourcePath?: string): ResolvedEmbed => {
+  const embedDepthMap = new Map<string, number>();
+
+  /**
+   * Embed resolver - resolves embedded content (async)
+   * For note embeds, reads and renders the embedded note content
+   * For other files (images, etc.), returns the path
+   */
+  const embedResolver = async (
+    embed: string,
+    sourcePath?: string
+  ): Promise<ResolvedEmbed | null> => {
     const type = getFileType(embed);
 
-    // For notes, use the index for Obsidian-style resolution
+    // For notes, use the index for Obsidian-style resolution and render content
     if (type === 'note') {
       const resolvedPath = index.resolve(embed, sourcePath);
 
       if (resolvedPath) {
+        // Check embed depth to prevent infinite recursion
+        const currentDepth = embedDepthMap.get(resolvedPath) ?? 0;
+        if (currentDepth >= MAX_EMBED_DEPTH) {
+          return {
+            type: 'note',
+            src: resolvedPath,
+            exists: true,
+            alt: embed,
+            content: `<p class="obsidian-embed-error">Embed depth limit exceeded for: ${embed}</p>`,
+          };
+        }
+
+        // Read and render the embedded note if renderer is available
+        if (renderer) {
+          try {
+            // Track depth for this path
+            embedDepthMap.set(resolvedPath, currentDepth + 1);
+
+            const rawContent = await fs.readTextFile(resolvedPath);
+            const { content: noteContent } = parseFrontmatter(rawContent);
+
+            // Render the embedded note content
+            const rendered = await renderer.render(noteContent, {
+              sourcePath: resolvedPath,
+              extractFrontmatter: false, // Already extracted
+            });
+
+            // Clean up depth tracking
+            embedDepthMap.set(resolvedPath, currentDepth);
+
+            return {
+              type: 'note',
+              src: resolvedPath,
+              exists: true,
+              alt: embed,
+              content: rendered.content,
+            };
+          } catch {
+            // If reading/rendering fails, return without content
+            embedDepthMap.delete(resolvedPath);
+            return {
+              type: 'note',
+              src: resolvedPath,
+              exists: true,
+              alt: embed,
+            };
+          }
+        }
+
+        // No renderer - just return the path
         return {
           type: 'note',
           src: resolvedPath,
@@ -131,7 +199,7 @@ class Cave implements ICave {
     // Auto-configure renderer with the resolvers
     if (options.renderer && isConfigurableRenderer(options.renderer)) {
       if (!options.renderer.isConfigured) {
-        const resolvers = createResolvers(index);
+        const resolvers = createResolvers(index, this.fs, options.renderer);
         options.renderer.configure(resolvers);
       }
       this.renderer = options.renderer;
@@ -160,7 +228,7 @@ class Cave implements ICave {
 
     // Re-configure the renderer with the new index
     if (this.renderer) {
-      const resolvers = createResolvers(this.index);
+      const resolvers = createResolvers(this.index, this.fs, this.renderer);
       this.renderer.configure(resolvers);
     }
   }

@@ -278,29 +278,6 @@ Content`;
     });
   });
 
-  describe('Sync vs Async Rendering', () => {
-    it('should produce identical results for render() and renderSync()', async () => {
-      const content = `---
-title: Test
----
-Content here`;
-
-      const asyncResult = await renderer.render(content);
-      const syncResult = renderer.renderSync(content);
-
-      expect(asyncResult.content).toBe(syncResult.content);
-      expect(asyncResult.metadata.frontmatter).toEqual(syncResult.metadata.frontmatter);
-      expect(asyncResult.metadata.hasFrontmatter).toBe(syncResult.metadata.hasFrontmatter);
-    });
-
-    it('should work correctly in sync mode', () => {
-      const content = 'Simple content';
-      const result = renderer.renderSync(content);
-
-      expect(result.content).toBe(content);
-    });
-  });
-
   describe('Metadata', () => {
     it('should include render time in metadata', async () => {
       const result = await renderer.render('Some content');
@@ -542,23 +519,6 @@ Some content here`;
       expect(avgTime).toBeLessThan(1);
     });
 
-    it('should handle renderSync efficiently', () => {
-      const content = 'Simple content';
-      const iterations = 10000;
-
-      const startTime = performance.now();
-
-      for (let i = 0; i < iterations; i++) {
-        renderer.renderSync(content);
-      }
-
-      const endTime = performance.now();
-      const totalTime = endTime - startTime;
-      const avgTime = totalTime / iterations;
-
-      // Sync render should be very fast
-      expect(avgTime).toBeLessThan(0.1);
-    });
   });
 });
 

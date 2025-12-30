@@ -26,7 +26,6 @@ export interface RawContentRendererOptions {
  * - Returns the content without any transformation
  * - Optionally extracts and parses YAML frontmatter
  * - Preserves all whitespace and formatting
- * - Supports both sync and async rendering
  *
  * Useful for:
  * - Testing and debugging
@@ -44,13 +43,6 @@ export class RawContentRenderer implements IRenderer {
    * Render content asynchronously
    */
   async render(content: string, options?: RenderOptions): Promise<RenderResult> {
-    return this.renderSync(content, options);
-  }
-
-  /**
-   * Render content synchronously
-   */
-  renderSync(content: string, options?: RenderOptions): RenderResult {
     const startTime = performance.now();
     const extractFrontmatter = options?.extractFrontmatter ?? true;
 

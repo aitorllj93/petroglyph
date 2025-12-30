@@ -71,14 +71,6 @@ export interface IRenderer {
    * @returns Promise resolving to the render result
    */
   render(content: string, options?: RenderOptions): Promise<RenderResult>;
-
-  /**
-   * Render content synchronously
-   * @param content - The raw content to render
-   * @param options - Rendering options
-   * @returns The render result
-   */
-  renderSync(content: string, options?: RenderOptions): RenderResult;
 }
 
 // ============================================
@@ -131,11 +123,12 @@ export type LinkResolver = (
 
 /**
  * Function to resolve embedded WikiLinks
+ * Can be synchronous or asynchronous
  */
 export type EmbedResolver = (
   embed: string,
   sourcePath?: string
-) => ResolvedEmbed | null;
+) => ResolvedEmbed | null | Promise<ResolvedEmbed | null>;
 
 /**
  * Options for the ServerSideRenderer

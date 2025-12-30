@@ -8,7 +8,8 @@ import type { EmbedResolver, ResolvedEmbed } from '../types';
  */
 export interface RemarkEmbedOptions {
   /**
-   * Function to resolve embedded content
+   * Function to resolve embedded content.
+   * Can be sync or async.
    */
   embedResolver?: EmbedResolver;
 
@@ -246,6 +247,17 @@ function renderEmbed(
 }
 
 /**
+ * Collect all embed matches from the tree
+ */
+interface EmbedMatch {
+  node: Text;
+  index: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  parent: any;
+  matches: Array<{ match: RegExpExecArray; parsed: ParsedEmbed }>;
+}
+
+/**
  * A remark plugin that transforms embedded WikiLinks (![[embed]]) into HTML.
  *
  * This plugin:
@@ -254,7 +266,7 @@ function renderEmbed(
  * - Converts ![[video.mp4]] to <video> tags
  * - Converts ![[note]] to embedded note content
  * - Supports aliases and size specifications
- * - Uses embedResolver for custom resolution
+ * - Uses embedResolver for custom resolution (sync or async)
  */
 export const remarkEmbed: Plugin<[RemarkEmbedOptions?], Root> = (options = {}) => {
   const {
@@ -264,7 +276,10 @@ export const remarkEmbed: Plugin<[RemarkEmbedOptions?], Root> = (options = {}) =
     unresolvedClass = 'is-unresolved',
   } = options;
 
-  return (tree: Root) => {
+  return async (tree: Root) => {
+    // First pass: collect all embed matches
+    const embedMatches: EmbedMatch[] = [];
+
     visit(tree, 'text', (node: Text, index, parent) => {
       if (!parent || index === undefined) return;
 
@@ -282,7 +297,38 @@ export const remarkEmbed: Plugin<[RemarkEmbedOptions?], Root> = (options = {}) =
         });
       }
 
-      if (matches.length === 0) return;
+      if (matches.length > 0) {
+        embedMatches.push({ node, index, parent, matches });
+      }
+    });
+
+    if (embedMatches.length === 0) return;
+
+    // Collect all unique embed targets for resolution
+    const embedTargets = new Map<string, ParsedEmbed[]>();
+    for (const embedMatch of embedMatches) {
+      for (const { parsed } of embedMatch.matches) {
+        if (!embedTargets.has(parsed.target)) {
+          embedTargets.set(parsed.target, []);
+        }
+        embedTargets.get(parsed.target)!.push(parsed);
+      }
+    }
+
+    // Resolve all embeds (supports async resolvers)
+    const resolvedEmbeds = new Map<string, ResolvedEmbed | null>();
+    if (embedResolver) {
+      const resolutionPromises = Array.from(embedTargets.keys()).map(async (target) => {
+        const result = await embedResolver(target, sourcePath);
+        resolvedEmbeds.set(target, result);
+      });
+      await Promise.all(resolutionPromises);
+    }
+
+    // Second pass: replace nodes (process in reverse order to maintain indices)
+    for (let i = embedMatches.length - 1; i >= 0; i--) {
+      const { node, index, parent, matches } = embedMatches[i]!;
+      const text = node.value;
 
       // Build new nodes
       const newNodes: (Text | Html | Paragraph)[] = [];
@@ -297,8 +343,8 @@ export const remarkEmbed: Plugin<[RemarkEmbedOptions?], Root> = (options = {}) =
           });
         }
 
-        // Resolve the embed
-        const resolved = embedResolver ? embedResolver(parsed.target, sourcePath) : null;
+        // Get the resolved embed
+        const resolved = resolvedEmbeds.get(parsed.target) ?? null;
 
         // Render the embed as HTML
         const html = renderEmbed(parsed, resolved, classPrefix, unresolvedClass);
@@ -321,7 +367,7 @@ export const remarkEmbed: Plugin<[RemarkEmbedOptions?], Root> = (options = {}) =
 
       // Replace the node
       parent.children.splice(index, 1, ...newNodes);
-    });
+    }
   };
 };
 
