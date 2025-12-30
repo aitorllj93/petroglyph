@@ -19,7 +19,7 @@
     },
     "test": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.config.ts"],
-      "dependsOn": ["transit", "@repo/vitest-config#build"],
+      "dependsOn": ["transit", "@petroglyph/vitest-config#build"],
       "outputs": ["coverage.json"]
     },
     "transit": {

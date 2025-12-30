@@ -1,5 +1,5 @@
 {
-  "name": "vitest",
+  "name": "petroglyph",
   "private": true,
   "scripts": {
     "test": "turbo run test",
@@ -8,7 +8,7 @@
     "view-report": "turbo run view-report"
   },
   "devDependencies": {
-    "@repo/vitest-config": "*",
+    "@petroglyph/vitest-config": "*",
     "prettier": "^3.5.0",
     "turbo": "^2.7.2",
     "typescript": "5.7.3",

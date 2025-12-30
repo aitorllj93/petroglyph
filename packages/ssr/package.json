@@ -1,0 +1,22 @@
+{
+  "name": "@petroglyph/ssr",
+  "type": "module",
+  "scripts": {
+    "dev": "tsc --watch",
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "devDependencies": {
+    "@petroglyph/typescript-config": "*",
+    "@petroglyph/vitest-config": "*",
+    "@vitest/coverage-istanbul": "^3.2.4",
+    "typescript": "latest",
+    "vitest": "^3.2.4"
+  }
+}

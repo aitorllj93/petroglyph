@@ -1,70 +1,131 @@
-# Turborepo starter
+# Petroglyph
 
-This Turborepo starter is maintained by the Turborepo core team.
-
-## Using this example
-
-This example is based on the `basic` example (`npx create-turbo@latest`) to demonstrate how to use Vitest and get the most out of Turborepo's caching.
-
-This example demonstrates two approaches to Vitest configuration:
-
-1. **Package-level caching (Recommended)**: Each package has its own Vitest configuration that imports shared settings from `@repo/vitest-config`. This approach leverages Turborepo's caching effectively.
-
-2. **Vitest Projects**: A root `vitest.config.ts` uses Vitest's projects feature for unified test running during development.
+A Markdown library for working with PKMs. Fully compatible with Obsidian.
 
 ## Getting Started
 
-First, install dependencies and build the shared configuration package:
+### Installation
 
-```bash
-pnpm install
-pnpm build --filter=@repo/vitest-config
+```sh
+pnpm add petroglyph
 ```
 
-## Available Commands
+### Usage
 
-- `pnpm test`: Runs tests in each package using Turborepo (leverages caching)
-- `pnpm test:projects`: Runs tests using Vitest's projects feature
-- `pnpm test:projects:watch`: Runs tests using Vitest's projects feature in watch mode
-- `pnpm view-report`: Collects coverage from each package and shows it in a merged report
+```ts
+import { FileSystemAdapter } from '@petroglyph/fs';
+import { createCave } from '@petroglyph/core';
 
-## Configuration Structure
-
-The example uses a shared `@repo/vitest-config` package that exports:
-
-- `sharedConfig`: Base configuration with coverage settings
-- `baseConfig`: For Node.js packages (like `math`)
-- `uiConfig`: For packages requiring jsdom environment (like `web`, `docs`)
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+// initialise
+const cave = createCave({
+  fileSystem: new FileSystemAdapter('path-to-your-folder')
+});
 
 ```
-cd my-turborepo
-npx turbo login
+
+## Features
+
+### List notes
+
+```ts
+const notes = await cave.notes.listAll();
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Get note by path or name
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+```ts
+// noteId
+const note = await cave.notes.get('Notes/my-note-1.md');
+
+// wikilink
+const note = await cave.notes.get('[[my-note-1]]');
+
+// nearest (to prevent duplicates)
+const note = await cave.notes.get('my-note-1', {
+  nearest: 'current-note'
+});
+
+// typed notes
+
+const bookSchema = z.object({
+  type: z.literal('book'),
+  title: z.string(),
+  author: z.string(),
+})
+
+// only notes matching the schema will be retrieved
+const note = await cave.notes.typed(bookSchema).get('my-note-1')
+// note.frontmatter is now typed
+```
+
+### Search notes
+
+```ts
+
+const notes = await cave.notes.search('my-search-term');
+
+const notes = await cave.notes.typed(bookSchema).search('my-search term');
 
 ```
-npx turbo link
+
+### Render note
+
+```ts
+import { createCave } from '@petroglyph/core';
+import { ServerSideRenderer } from '@petroglyph/ssr';
+
+const cave = createCave({
+  ...
+  renderer: new ServerSideRenderer(),
+});
+
+const note = await cave.notes.getNote('Notes/my-note-1.md');
+const content = await cave.notes.render(note);
 ```
 
-## Useful Links
+### Files
 
-Learn more about the power of Turborepo:
+```ts
+const files = await cave.files.listAll();
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+const file = await cave.files.get('my-file.pdf')
+
+const files = await cave.files.search('file');
+```
+
+### Bases
+
+```ts
+
+const bases = await cave.bases.listAll();
+
+const base = await cave.bases.get('my-base.base');
+
+const bases = await cave.bases.search('my-base');
+```
+
+### Render bases views
+
+```ts
+
+const base = await cave.bases.get('my-base.base');
+
+const view = await cave.bases.render(base, 'my-view');
+```
+
+### Canvases
+
+```ts
+const canvases = await cave.canvases.listAll();
+
+const canvas = await cave.canvases.get('my-canvas.canvas');
+
+const canvases = await cave.canvases.search('my-canvas');
+```
+
+
+## Advanced Markdown Syntax
+
+Petroglyph supports all the markdown syntax from Obsidian. For more information please check here: https://help.obsidian.md/obsidian-flavored-markdown
+
+It also supports some custom components (for example bases or canvas) using the code block syntax.

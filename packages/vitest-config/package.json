@@ -1,5 +1,5 @@
 {
-  "name": "@repo/vitest-config",
+  "name": "@petroglyph/vitest-config",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -20,7 +20,7 @@
     "vitest": "^3.2.4"
   },
   "devDependencies": {
-    "@repo/typescript-config": "*",
+    "@petroglyph/typescript-config": "*",
     "@vitest/coverage-istanbul": "^3.2.4",
     "@vitest/ui": "3.0.7",
     "glob": "^11.0.1",
