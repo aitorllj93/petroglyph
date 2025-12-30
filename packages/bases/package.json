@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/bases",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bases for Petroglyph. Provides Base namespace for managing bases.",
   "type": "module",
   "license": "MIT",

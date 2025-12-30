@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/typescript-config",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared TypeScript configurations for Petroglyph packages.",
   "private": true,
   "license": "MIT",

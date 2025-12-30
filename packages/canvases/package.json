@@ -1,6 +1,6 @@
 {
   "name": "@petroglyph/canvases",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Canvases for Petroglyph. Provides Canvas namespace for managing canvases.",
   "type": "module",
   "license": "MIT",
