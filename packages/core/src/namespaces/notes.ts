@@ -32,12 +32,18 @@ import {
 import { TypedNotesNamespace } from './typed-notes';
 
 /**
+ * Callback for note changes (create/delete)
+ */
+export type NoteChangeCallback = (action: 'create' | 'delete', path: string) => void;
+
+/**
  * Implementation of the notes namespace
  */
 export class NotesNamespace implements INotesNamespace {
   constructor(
     private readonly fs: IFileSystemAdapter,
-    private readonly renderer?: IRenderer
+    private readonly renderer?: IRenderer,
+    private readonly onNoteChange?: NoteChangeCallback
   ) {}
 
   /**
@@ -145,6 +151,9 @@ export class NotesNamespace implements INotesNamespace {
     // Write the file
     await this.fs.writeTextFile(normalizedPath, rawContent);
 
+    // Notify about the change (for index updates)
+    this.onNoteChange?.('create', normalizedPath);
+
     // Return the created note
     return this.loadNote(normalizedPath);
   }
@@ -190,6 +199,9 @@ export class NotesNamespace implements INotesNamespace {
   async delete(id: string): Promise<void> {
     const note = await this.get(id);
     await this.fs.deleteFile(note.path);
+
+    // Notify about the change (for index updates)
+    this.onNoteChange?.('delete', note.path);
   }
 
   /**

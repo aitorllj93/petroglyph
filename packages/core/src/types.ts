@@ -277,6 +277,13 @@ export interface CaveOptions {
   fileSystem: IFileSystemAdapter;
   /** Optional renderer for converting markdown to HTML */
   renderer?: IRenderer;
+  /**
+   * Automatically refresh the note index when notes are created or deleted.
+   * When false (default), you must call cave.refresh() manually after external changes.
+   * When true, the index updates automatically after cave.notes.create() and cave.notes.delete().
+   * @default false
+   */
+  autoRefresh?: boolean;
 }
 
 /**
@@ -380,6 +387,13 @@ export interface INotesNamespace {
 export interface ICave {
   /** Notes namespace for markdown file operations */
   notes: INotesNamespace;
+
+  /**
+   * Refresh the internal note index.
+   * Call this after adding/removing notes outside of the Cave API.
+   */
+  refresh(): Promise<void>;
+
   // Future namespaces:
   // files: IFilesNamespace;
   // bases: IBasesNamespace;

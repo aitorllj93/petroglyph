@@ -1,7 +1,8 @@
 import type { IFileSystemAdapter } from '@petroglyph/fs';
 import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/ssr';
 import type { CaveOptions, ICave, INotesNamespace } from './types';
-import { NotesNamespace } from './namespaces';
+import { NotesNamespace, NoteChangeCallback } from './namespaces';
+import { NoteIndex } from './utils';
 
 /**
  * Check if a renderer is configurable (has the configure method)
@@ -35,101 +36,73 @@ function getFileType(path: string): ResolvedEmbed['type'] {
 }
 
 /**
- * Create resolvers that use the file system to resolve links and embeds
+ * Create resolvers that use the NoteIndex for Obsidian-style resolution
+ *
+ * This provides:
+ * - Case-insensitive name matching
+ * - Nearest neighbor resolution when multiple notes share the same name
+ * - Fast synchronous lookups using the pre-built index
  */
-function createResolvers(fs: IFileSystemAdapter) {
-  // Cache for file existence checks to avoid repeated async calls
-  const existsCache = new Map<string, boolean>();
-
-  /**
-   * Check if a file exists (with caching)
-   */
-  const checkExists = async (path: string): Promise<boolean> => {
-    if (existsCache.has(path)) {
-      return existsCache.get(path)!;
-    }
-    try {
-      const exists = await fs.exists(path);
-      existsCache.set(path, exists);
-      return exists;
-    } catch {
-      existsCache.set(path, false);
-      return false;
-    }
-  };
-
-  /**
-   * Find a note by name (searches recursively)
-   */
-  const findNote = async (name: string, basePath: string = ''): Promise<string | null> => {
-    // Try direct path first
-    const directPath = name.endsWith('.md') ? name : `${name}.md`;
-    if (await checkExists(directPath)) {
-      return directPath;
-    }
-
-    // Search recursively for the note
-    const searchDir = async (dir: string): Promise<string | null> => {
-      try {
-        const entries = await fs.listDir(dir || '.');
-        for (const entry of entries) {
-          if (entry.isDirectory) {
-            const found = await searchDir(entry.path);
-            if (found) return found;
-          } else if (entry.isFile) {
-            const entryName = entry.name.replace(/\.md$/, '');
-            if (entryName.toLowerCase() === name.toLowerCase()) {
-              return entry.path;
-            }
-          }
-        }
-      } catch {
-        // Directory doesn't exist or can't be read
-      }
-      return null;
-    };
-
-    return searchDir(basePath);
-  };
-
+function createResolvers(index: NoteIndex) {
   /**
    * Link resolver - resolves WikiLinks to actual file paths
+   * Uses Obsidian-style nearest neighbor resolution
    */
   const linkResolver = (link: string, sourcePath?: string): ResolvedLink => {
-    // For sync resolution, we do a simple path check
-    // The actual existence check happens asynchronously in the background
-    const targetPath = link.endsWith('.md') ? link : `${link}.md`;
+    const resolvedPath = index.resolve(link, sourcePath);
 
-    // Start async check and update cache (fire and forget)
-    checkExists(targetPath).catch(() => {});
+    if (resolvedPath) {
+      return {
+        href: resolvedPath,
+        exists: true,
+      };
+    }
 
-    // Check cache synchronously
-    const exists = existsCache.get(targetPath) ?? false;
-
+    // Note not found - return as unresolved
+    const fallbackPath = link.endsWith('.md') ? link : `${link}.md`;
     return {
-      href: targetPath,
-      exists,
+      href: fallbackPath,
+      exists: false,
     };
   };
 
   /**
    * Embed resolver - resolves embedded content
+   * For note embeds, uses Obsidian-style resolution
+   * For other files (images, etc.), tries direct path
    */
   const embedResolver = (embed: string, sourcePath?: string): ResolvedEmbed => {
     const type = getFileType(embed);
-    const targetPath = type === 'note' && !embed.endsWith('.md')
-      ? `${embed}.md`
-      : embed;
 
-    // Start async check
-    checkExists(targetPath).catch(() => {});
+    // For notes, use the index for Obsidian-style resolution
+    if (type === 'note') {
+      const resolvedPath = index.resolve(embed, sourcePath);
 
-    const exists = existsCache.get(targetPath) ?? false;
+      if (resolvedPath) {
+        return {
+          type: 'note',
+          src: resolvedPath,
+          exists: true,
+          alt: embed,
+        };
+      }
 
+      // Note not found
+      const fallbackPath = embed.endsWith('.md') ? embed : `${embed}.md`;
+      return {
+        type: 'note',
+        src: fallbackPath,
+        exists: false,
+        alt: embed,
+      };
+    }
+
+    // For non-note files (images, audio, video, pdf), check direct path
+    // These files are typically referenced by their exact path
     return {
       type,
-      src: targetPath,
-      exists,
+      src: embed,
+      exists: true, // Assume exists for now; could enhance later
       alt: embed,
     };
   };
@@ -142,17 +115,54 @@ function createResolvers(fs: IFileSystemAdapter) {
  */
 class Cave implements ICave {
   readonly notes: INotesNamespace;
+  private readonly fs: IFileSystemAdapter;
+  private readonly renderer?: IConfigurableRenderer;
+  private index: NoteIndex;
+  private readonly autoRefresh: boolean;
 
-  constructor(options: CaveOptions) {
-    // Auto-configure renderer if it's configurable and not already configured
+  constructor(
+    options: CaveOptions,
+    index: NoteIndex
+  ) {
+    this.fs = options.fileSystem;
+    this.index = index;
+    this.autoRefresh = options.autoRefresh ?? false;
+
+    // Auto-configure renderer with the resolvers
     if (options.renderer && isConfigurableRenderer(options.renderer)) {
       if (!options.renderer.isConfigured) {
-        const resolvers = createResolvers(options.fileSystem);
+        const resolvers = createResolvers(index);
         options.renderer.configure(resolvers);
       }
+      this.renderer = options.renderer;
     }
 
-    this.notes = new NotesNamespace(options.fileSystem, options.renderer);
+    // Create the callback for auto-refresh if enabled
+    const onNoteChange: NoteChangeCallback | undefined = this.autoRefresh
+      ? (action, path) => {
+          if (action === 'create') {
+            this.index.addPath(path);
+          } else if (action === 'delete') {
+            this.index.removePath(path);
+          }
+        }
+      : undefined;
+
+    this.notes = new NotesNamespace(options.fileSystem, options.renderer, onNoteChange);
+  }
+
+  /**
+   * Refresh the internal note index.
+   * Call this after adding/removing notes outside of the Cave API.
+   */
+  async refresh(): Promise<void> {
+    this.index = await NoteIndex.build(this.fs);
+
+    // Re-configure the renderer with the new index
+    if (this.renderer) {
+      const resolvers = createResolvers(this.index);
+      this.renderer.configure(resolvers);
+    }
   }
 }
 
@@ -160,7 +170,7 @@ class Cave implements ICave {
  * Create a new Cave instance for working with a PKM folder
  *
  * @param options - Configuration options
- * @returns A Cave instance with notes, files, bases, and canvases namespaces
+ * @returns A Promise that resolves to a Cave instance with notes, files, bases, and canvases namespaces
  *
  * @example
  * ```ts
@@ -168,18 +178,29 @@ class Cave implements ICave {
  * import { FileSystemAdapter } from '@petroglyph/fs';
  * import { ServerSideRenderer } from '@petroglyph/ssr';
  *
- * // Simple usage - renderer auto-configures with file system
- * const cave = createCave({
+ * // Create cave - builds note index for fast Obsidian-style resolution
+ * const cave = await createCave({
  *   fileSystem: new FileSystemAdapter('path-to-your-folder'),
  *   renderer: new ServerSideRenderer()
  * });
  *
- * // Now WikiLinks and embeds resolve automatically!
+ * // WikiLinks like [[My Note]] resolve using nearest neighbor logic!
  * const note = await cave.notes.get('[[My Note]]');
  * const rendered = await cave.notes.render(note);
+ *
+ * // After adding notes externally, refresh the index
+ * await cave.refresh();
+ *
+ * // Or enable autoRefresh to update index automatically
+ * const caveWithAutoRefresh = await createCave({
+ *   fileSystem: new FileSystemAdapter('path-to-your-folder'),
+ *   autoRefresh: true // Index updates on cave.notes.create() and cave.notes.delete()
+ * });
  * ```
  */
-export function createCave(options: CaveOptions): ICave {
-  return new Cave(options);
-}
+export async function createCave(options: CaveOptions): Promise<ICave> {
+  // Build the note index for fast Obsidian-style resolution
+  const index = await NoteIndex.build(options.fileSystem);
 
+  return new Cave(options, index);
+}

@@ -16,11 +16,10 @@ pnpm add petroglyph
 import { FileSystemAdapter } from '@petroglyph/fs';
 import { createCave } from '@petroglyph/core';
 
-// initialise
-const cave = createCave({
+// createCave is async - builds index for Obsidian-style resolution
+const cave = await createCave({
   fileSystem: new FileSystemAdapter('path-to-your-folder')
 });
-
 ```
 
 ## Features
@@ -74,13 +73,14 @@ const notes = await cave.notes.typed(bookSchema).search('my-search term');
 import { createCave } from '@petroglyph/core';
 import { ServerSideRenderer } from '@petroglyph/ssr';
 
-const cave = createCave({
-  ...
-  renderer: new ServerSideRenderer(),
+const cave = await createCave({
+  fileSystem: new FileSystemAdapter('path-to-folder'),
+  renderer: new ServerSideRenderer() // auto-configures with fs for WikiLink resolution
 });
 
-const note = await cave.notes.getNote('Notes/my-note-1.md');
-const content = await cave.notes.render(note);
+const note = await cave.notes.get('Notes/my-note-1.md');
+const { content } = await cave.notes.render(note);
+// WikiLinks like [[Other Note]] are resolved using nearest-neighbor logic!
 ```
 
 ### Files

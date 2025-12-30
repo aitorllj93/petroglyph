@@ -70,7 +70,7 @@ No frontmatter here.`,
 
   describe('typed().listAll()', () => {
     it('should list only notes matching the schema', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const books = await cave.notes.typed(bookSchema).listAll();
 
       expect(books).toHaveLength(2);
@@ -81,7 +81,7 @@ No frontmatter here.`,
     });
 
     it('should filter out notes that do not match schema', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const articles = await cave.notes.typed(articleSchema).listAll();
 
       // Should have 2 articles: one in Books/ (not-a-book.md) and one in Articles/
@@ -90,7 +90,7 @@ No frontmatter here.`,
     });
 
     it('should have properly typed frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const books = await cave.notes.typed(bookSchema).listAll();
 
       const gatsby = books.find((b) => b.frontmatter.title === 'The Great Gatsby');
@@ -112,7 +112,7 @@ No frontmatter here.`,
         episode: z.number(),
       });
 
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const podcasts = await cave.notes.typed(customSchema).listAll();
 
       expect(podcasts).toHaveLength(0);
@@ -121,7 +121,7 @@ No frontmatter here.`,
 
   describe('typed().get()', () => {
     it('should get a note and validate its frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const book = await cave.notes.typed(bookSchema).get('Books/book-1.md');
 
       expect(book.frontmatter.type).toBe('book');
@@ -130,7 +130,7 @@ No frontmatter here.`,
     });
 
     it('should throw InvalidFrontmatterError when note does not match schema', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(
         cave.notes.typed(bookSchema).get('Books/not-a-book.md')
@@ -138,7 +138,7 @@ No frontmatter here.`,
     });
 
     it('should throw InvalidFrontmatterError for notes without required fields', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(
         cave.notes.typed(bookSchema).get('Mixed/incomplete.md')
@@ -146,7 +146,7 @@ No frontmatter here.`,
     });
 
     it('should throw InvalidFrontmatterError for notes without frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(
         cave.notes.typed(bookSchema).get('Mixed/no-frontmatter.md')
@@ -154,7 +154,7 @@ No frontmatter here.`,
     });
 
     it('should support wikilink syntax', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const book = await cave.notes.typed(bookSchema).get('[[Books/book-2]]');
 
       expect(book.frontmatter.title).toBe('1984');
@@ -169,7 +169,7 @@ author: Other Author
 ---
 Different content.`);
 
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const book = await cave.notes.typed(bookSchema).get('book-1', {
         nearest: 'Books/book-2.md',
       });
@@ -180,7 +180,7 @@ Different content.`);
 
   describe('typed().search()', () => {
     it('should search only within notes matching the schema', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.typed(bookSchema).search('classic');
 
       expect(results).toHaveLength(1);
@@ -188,7 +188,7 @@ Different content.`);
     });
 
     it('should return empty array when search matches non-typed notes', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       // Search for content that only exists in the article
       const results = await cave.notes.typed(bookSchema).search('AI in 2024');
 
@@ -196,7 +196,7 @@ Different content.`);
     });
 
     it('should search in filename and content by default', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.typed(bookSchema).search('book');
 
       // Should match book-1 and book-2 (both have 'book' in filename)
@@ -204,7 +204,7 @@ Different content.`);
     });
 
     it('should support search options', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.typed(articleSchema).search('article', {
         filenameOnly: true,
       });
@@ -225,7 +225,7 @@ Different content.`);
         isbn: z.string().optional(),
       });
 
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const books = await cave.notes.typed(schema).listAll();
 
       expect(books).toHaveLength(2);
@@ -241,7 +241,7 @@ Different content.`);
         title: z.string(),
       });
 
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const content = await cave.notes.typed(contentSchema).listAll();
 
       // Should match both books (2) and articles (2) = 4 total
@@ -271,7 +271,7 @@ Content.`
         tags: z.array(z.string()).optional(),
       });
 
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const books = await cave.notes.typed(schemaWithTags).listAll();
 
       const taggedBook = books.find((b) => b.frontmatter.title === 'Tagged Book');
@@ -282,7 +282,7 @@ Content.`
 
   describe('Type inference', () => {
     it('should infer correct types from Zod schema', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const books = await cave.notes.typed(bookSchema).listAll();
 
       // This test is mainly for TypeScript type checking

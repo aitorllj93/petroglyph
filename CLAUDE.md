@@ -130,10 +130,15 @@ import { createCave } from '@petroglyph/core';
 import { FileSystemAdapter } from '@petroglyph/fs';
 import { ServerSideRenderer } from '@petroglyph/ssr';
 
-const cave = createCave({
+// createCave is async - it builds an index for Obsidian-style resolution
+const cave = await createCave({
   fileSystem: new FileSystemAdapter('path-to-folder'),
-  renderer: new ServerSideRenderer() // optional
+  renderer: new ServerSideRenderer(), // optional, auto-configures with fs
+  autoRefresh: true // optional, auto-updates index on create/delete
 });
+
+// Without autoRefresh, call refresh() after adding/removing notes externally
+await cave.refresh();
 ```
 
 ### Note Resolution

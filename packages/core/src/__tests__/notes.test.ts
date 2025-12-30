@@ -51,7 +51,7 @@ This note has no frontmatter at all.`,
 
   describe('listAll()', () => {
     it('should list all markdown notes in the cave', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const notes = await cave.notes.listAll();
 
       expect(notes).toHaveLength(5);
@@ -65,7 +65,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should parse frontmatter correctly', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const notes = await cave.notes.listAll();
 
       const myNote = notes.find((n) => n.path === 'Notes/my-note.md');
@@ -77,7 +77,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should handle notes without frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const notes = await cave.notes.listAll();
 
       const plainNote = notes.find((n) => n.name === 'no-frontmatter');
@@ -88,7 +88,7 @@ This note has no frontmatter at all.`,
 
     it('should return empty array for empty vault', async () => {
       const emptyFs = new VirtualFileSystemAdapter();
-      const cave = createCave({ fileSystem: emptyFs });
+      const cave = await createCave({ fileSystem: emptyFs });
       const notes = await cave.notes.listAll();
 
       expect(notes).toHaveLength(0);
@@ -97,7 +97,7 @@ This note has no frontmatter at all.`,
 
   describe('get()', () => {
     it('should get a note by full path', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const note = await cave.notes.get('Notes/my-note.md');
 
       expect(note.id).toBe('Notes/my-note.md');
@@ -106,41 +106,41 @@ This note has no frontmatter at all.`,
     });
 
     it('should get a note by path without extension', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const note = await cave.notes.get('Notes/my-note');
 
       expect(note.name).toBe('my-note');
     });
 
     it('should get a note by wikilink format', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const note = await cave.notes.get('[[Notes/my-note]]');
 
       expect(note.name).toBe('my-note');
     });
 
     it('should get a note by wikilink with full path', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const note = await cave.notes.get('[[Notes/nested/deep-note]]');
 
       expect(note.name).toBe('deep-note');
     });
 
     it('should throw NoteNotFoundError for non-existent note', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(cave.notes.get('nonexistent.md')).rejects.toThrow(NoteNotFoundError);
     });
 
     it('should throw AmbiguousNoteError when multiple notes match by name', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       // 'my-note' exists in both Notes/ and Journal/
       await expect(cave.notes.get('my-note')).rejects.toThrow(AmbiguousNoteError);
     });
 
     it('should resolve ambiguous notes using nearest option', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.get('my-note', {
         nearest: 'Journal/other-note.md',
@@ -150,7 +150,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should resolve to closest note when using nearest', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.get('my-note', {
         nearest: 'Notes/another-note.md',
@@ -160,7 +160,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should include content without frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const note = await cave.notes.get('Notes/my-note.md');
 
       expect(note.content).not.toContain('---');
@@ -168,7 +168,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should include raw content with frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const note = await cave.notes.get('Notes/my-note.md');
 
       expect(note.rawContent).toContain('---');
@@ -178,7 +178,7 @@ This note has no frontmatter at all.`,
 
   describe('search()', () => {
     it('should search notes by filename', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('deep');
 
       expect(results).toHaveLength(1);
@@ -186,7 +186,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should search notes by content', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('journal entry');
 
       expect(results).toHaveLength(1);
@@ -194,7 +194,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should search both filename and content by default', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('note');
 
       // Should match multiple notes (in filename or content)
@@ -202,7 +202,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should search only in filenames when specified', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('note', { filenameOnly: true });
 
       // All notes have 'note' in their filename
@@ -210,7 +210,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should search only in content when specified', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('nested folder', { contentOnly: true });
 
       expect(results).toHaveLength(1);
@@ -218,21 +218,21 @@ This note has no frontmatter at all.`,
     });
 
     it('should be case-insensitive by default', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('JOURNAL');
 
       expect(results.length).toBeGreaterThan(0);
     });
 
     it('should support case-sensitive search', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('JOURNAL', { caseSensitive: true });
 
       expect(results).toHaveLength(0);
     });
 
     it('should return empty array when no matches', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
       const results = await cave.notes.search('xyznonexistent');
 
       expect(results).toHaveLength(0);
@@ -241,7 +241,7 @@ This note has no frontmatter at all.`,
 
   describe('create()', () => {
     it('should create a new note', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.create('new-note.md', 'Hello World!');
 
@@ -253,7 +253,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should create a note with frontmatter', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.create('new-note.md', 'Content', {
         title: 'New Note',
@@ -271,7 +271,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should create note in nested directory', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.create('New/Folder/note.md', 'Nested content');
 
@@ -280,7 +280,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should add .md extension if missing', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.create('no-extension', 'Content');
 
@@ -288,7 +288,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should throw NoteExistsError if note already exists', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(
         cave.notes.create('Notes/my-note.md', 'New content')
@@ -296,7 +296,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should overwrite existing note when overwrite option is true', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.create(
         'Notes/my-note.md',
@@ -312,7 +312,7 @@ This note has no frontmatter at all.`,
 
   describe('update()', () => {
     it('should update note content', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.update('Notes/my-note.md', 'Updated content');
 
@@ -320,7 +320,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should preserve frontmatter when only updating content', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.update('Notes/my-note.md', 'New content');
 
@@ -329,7 +329,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should replace frontmatter when provided', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.update('Notes/my-note.md', 'Content', {
         title: 'Updated Title',
@@ -339,7 +339,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should merge frontmatter when mergeFrontmatter option is true', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.update(
         'Notes/my-note.md',
@@ -353,7 +353,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should throw NoteNotFoundError for non-existent note', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(
         cave.notes.update('nonexistent.md', 'Content')
@@ -361,7 +361,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should update note resolved by name', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.update('another-note', 'Updated!');
 
@@ -372,7 +372,7 @@ This note has no frontmatter at all.`,
 
   describe('delete()', () => {
     it('should delete a note', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await cave.notes.delete('Notes/my-note.md');
 
@@ -380,7 +380,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should delete note by name', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await cave.notes.delete('another-note');
 
@@ -388,7 +388,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should throw NoteNotFoundError for non-existent note', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       await expect(cave.notes.delete('nonexistent.md')).rejects.toThrow(NoteNotFoundError);
     });
@@ -396,7 +396,7 @@ This note has no frontmatter at all.`,
 
   describe('render()', () => {
     it('should render a note when renderer is configured', async () => {
-      const cave = createCave({
+      const cave = await createCave({
         fileSystem: fs,
         renderer: new RawContentRenderer(),
       });
@@ -409,7 +409,7 @@ This note has no frontmatter at all.`,
     });
 
     it('should throw RendererNotConfiguredError when no renderer', async () => {
-      const cave = createCave({ fileSystem: fs });
+      const cave = await createCave({ fileSystem: fs });
 
       const note = await cave.notes.get('Notes/my-note.md');
 
@@ -422,7 +422,7 @@ This note has no frontmatter at all.`,
       // Before createCave, renderer is not configured
       expect(renderer.isConfigured).toBe(false);
 
-      const cave = createCave({
+      const cave = await createCave({
         fileSystem: fs,
         renderer,
       });
@@ -449,7 +449,7 @@ Check [[another-note]] and see ![[image.png]].
         'another-note.md': `# Another Note`,
       });
 
-      const cave = createCave({
+      const cave = await createCave({
         fileSystem: fsWithLinks,
         renderer: new ServerSideRenderer({ sanitize: false }),
       });
@@ -481,7 +481,7 @@ This note has [[a link]] and #tag.
 `,
       });
 
-      const cave = createCave({ fileSystem: fsWithContent });
+      const cave = await createCave({ fileSystem: fsWithContent });
       const note = await cave.notes.get('test.md');
 
       expect(note.metadata).toBeDefined();
@@ -491,6 +491,103 @@ This note has [[a link]] and #tag.
       expect(note.metadata.tags).toHaveLength(1);
       expect(note.metadata.tags[0]!.tag).toBe('tag');
       expect(note.metadata.listItems.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('autoRefresh', () => {
+    it('should not update index automatically by default', async () => {
+      const testFs = new VirtualFileSystemAdapter({
+        'existing.md': '# Existing',
+      });
+
+      const cave = await createCave({ fileSystem: testFs });
+
+      // Create a new note
+      await cave.notes.create('new-note.md', 'New content');
+
+      // Without autoRefresh, the renderer resolvers won't find the new note
+      // (This is by design - user needs to call refresh())
+      expect(await testFs.exists('new-note.md')).toBe(true);
+    });
+
+    it('should update index automatically when autoRefresh is true', async () => {
+      const testFs = new VirtualFileSystemAdapter({
+        'existing.md': '# Existing\n\nLink to [[new-note]]',
+      });
+
+      const cave = await createCave({
+        fileSystem: testFs,
+        autoRefresh: true,
+        renderer: new ServerSideRenderer(),
+      });
+
+      // Create a new note
+      await cave.notes.create('new-note.md', 'New content');
+
+      // With autoRefresh, the index should be updated
+      // Rendering should now find the new note
+      const existing = await cave.notes.get('existing.md');
+      const result = await cave.notes.render(existing);
+
+      // The link should resolve (not be marked as unresolved)
+      expect(result.content).not.toContain('is-unresolved');
+    });
+
+    it('should update index on delete when autoRefresh is true', async () => {
+      const testFs = new VirtualFileSystemAdapter({
+        'source.md': '# Source\n\nLink to [[target]]',
+        'target.md': '# Target',
+      });
+
+      const cave = await createCave({
+        fileSystem: testFs,
+        autoRefresh: true,
+        renderer: new ServerSideRenderer(),
+      });
+
+      // Initially the link resolves
+      let source = await cave.notes.get('source.md');
+      let result = await cave.notes.render(source);
+      expect(result.content).not.toContain('is-unresolved');
+
+      // Delete the target note
+      await cave.notes.delete('target.md');
+
+      // Now the link should be unresolved
+      source = await cave.notes.get('source.md');
+      result = await cave.notes.render(source);
+      expect(result.content).toContain('is-unresolved');
+    });
+
+    it('should require manual refresh() without autoRefresh', async () => {
+      const testFs = new VirtualFileSystemAdapter({
+        'source.md': '# Source\n\nLink to [[new-note]]',
+      });
+
+      const cave = await createCave({
+        fileSystem: testFs,
+        autoRefresh: false, // explicit false
+        renderer: new ServerSideRenderer(),
+      });
+
+      // Link is unresolved initially
+      let source = await cave.notes.get('source.md');
+      let result = await cave.notes.render(source);
+      expect(result.content).toContain('is-unresolved');
+
+      // Create the note
+      await cave.notes.create('new-note.md', 'New!');
+
+      // Still unresolved because we didn't refresh
+      source = await cave.notes.get('source.md');
+      result = await cave.notes.render(source);
+      expect(result.content).toContain('is-unresolved');
+
+      // After refresh, it should resolve
+      await cave.refresh();
+      source = await cave.notes.get('source.md');
+      result = await cave.notes.render(source);
+      expect(result.content).not.toContain('is-unresolved');
     });
   });
 });
