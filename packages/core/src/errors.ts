@@ -197,3 +197,49 @@ export class InvalidBaseError extends PetroglyphError {
   }
 }
 
+/**
+ * Thrown when multiple canvases match an ambiguous identifier
+ */
+export class AmbiguousCanvasError extends PetroglyphError {
+  readonly canvasId: string;
+  readonly matches: string[];
+
+  constructor(canvasId: string, matches: string[]) {
+    super(
+      `Ambiguous canvas identifier "${canvasId}" matches multiple canvases: ${matches.join(', ')}. Use a more specific path or the 'nearest' option.`
+    );
+    this.name = 'AmbiguousCanvasError';
+    this.canvasId = canvasId;
+    this.matches = matches;
+  }
+}
+
+/**
+ * Thrown when a canvas is not found
+ */
+export class CanvasNotFoundError extends PetroglyphError {
+  readonly canvasId: string;
+
+  constructor(canvasId: string) {
+    super(`Canvas not found: ${canvasId}`);
+    this.name = 'CanvasNotFoundError';
+    this.canvasId = canvasId;
+  }
+}
+
+
+
+/**
+ * Thrown when a canvas file is invalid or malformed
+ */
+export class InvalidCanvasError extends PetroglyphError {
+  readonly canvasPath: string;
+  readonly parseError?: unknown;
+
+  constructor(canvasPath: string, reason?: string, parseError?: unknown) {
+    super(`Invalid canvas file: ${canvasPath}${reason ? ` (${reason})` : ''}`);
+    this.name = 'InvalidCanvasError';
+    this.canvasPath = canvasPath;
+    this.parseError = parseError;
+  }
+}

@@ -87,8 +87,6 @@ const { content } = await cave.notes.render(note);
 // WikiLinks like [[Other Note]] are resolved using nearest-neighbor logic!
 ```
 
-0.1.0
-
 ### Files
 
 ```ts
@@ -103,8 +101,6 @@ const contentStream = await cave.files.stream(file)
 const contentStr = await cave.files.content(file)
 ```
 
-0.2.0
-
 ### Bases
 
 ```ts
@@ -116,8 +112,6 @@ const base = await cave.bases.get('my-base.base');
 const bases = await cave.bases.search('my-base');
 ```
 
-0.3.0
-
 ### Render bases views
 
 ```ts
@@ -126,8 +120,6 @@ const base = await cave.bases.get('my-base.base');
 
 const view = await cave.bases.render(base, 'my-view');
 ```
-
-0.4.0
 
 ### Canvases
 

@@ -1,24 +1,31 @@
 import type { IFileSystem, DirEntry } from '@petroglyph/fs';
 import type {
   Base,
-  BaseView,
+  IViewExecutor,
+  ViewData
+} from '@petroglyph/bases';
+import { findNearestMatch } from '@petroglyph/utils/path';
+
+
+import type {
   IBasesNamespace,
   INotesNamespace,
-  IViewExecutor,
   GetBaseOptions,
   BaseSearchOptions,
   PaginationOptions,
   PaginatedResult,
   BaseSearchResult,
   BaseSearchMatch,
-  ViewData,
 } from '../types';
+
+
 import {
   BaseNotFoundError,
   AmbiguousBaseError,
   ViewNotFoundError,
   ViewExecutorNotConfiguredError,
 } from '../errors';
+
 import {
   paginateArray,
   isBaseFile,
@@ -27,8 +34,6 @@ import {
   parseBaseYaml,
   getViewByNameOrIndex,
 } from '../utils';
-
-import { findNearestMatch } from '@petroglyph/utils/path';
 
 /**
  * Callback for base changes (create/delete)

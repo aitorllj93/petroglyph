@@ -1,8 +1,10 @@
 import type { IFileSystem } from '@petroglyph/fs';
 import type { IRenderer, RenderResult } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
-import type { ZodType } from 'zod';
 import type { Base, ViewData, IViewExecutor } from '@petroglyph/bases';
+import { Canvas } from '@petroglyph/canvases';
+
+import type { ZodType } from 'zod';
 
 // ============================================
 // Metadata Types
@@ -757,6 +759,66 @@ export interface IBasesNamespace {
   executeView(base: Base, viewId: string | number): Promise<ViewData>;
 }
 
+export interface GetCanvasOptions {
+  /**
+   * Reference path for nearest resolution.
+   * When provided, resolves ambiguous canvas names relative to this path.
+   */
+  nearest?: string;
+}
+
+export interface CanvasSearchOptions {
+  /** Search only in filenames */
+  filenameOnly?: boolean;
+  /** Search only in path */
+  pathOnly?: boolean;
+  /** Case-sensitive search (default: false) */
+  caseSensitive?: boolean;
+}
+
+export interface CanvasSearchMatch {
+  /** The matching text snippet */
+  text: string;
+  /** Start index in the source text */
+  start: number;
+  /** End index in the source text */
+  end: number;
+  /** Where the match was found */
+  field: 'filename' | 'path';
+}
+
+export interface CanvasSearchResult {
+  /** The matched canvas */
+  canvas: Canvas;
+  /** Relevance score (1.0 for simple matching) */
+  score: number;
+  /** Text matches for the search term */
+  matches: CanvasSearchMatch[];
+}
+
+export interface ICanvasesNamespace {
+  /**
+   * List all canvases in the cave
+   * @param options - Pagination options
+   */
+  listAll(options?: PaginationOptions): Promise<PaginatedResult<Canvas>>;
+
+  /**
+   * Get a canvas by ID (path or name)
+   * @param id - Canvas identifier
+   * @param options - Get options
+   */
+  get(id: string, options?: GetCanvasOptions): Promise<Canvas>;
+
+  /**
+   * Search canvases by term (searches in filename and path)
+   * @param term - Search term
+   * @param options - Search and pagination options
+   * @returns Paginated search results with score and matches
+   */
+  search(term: string, options?: CanvasSearchOptions & PaginationOptions): Promise<PaginatedResult<CanvasSearchResult>>;
+}
+
 /**
  * The main Cave interface providing access to all namespaces
  */
@@ -769,6 +831,9 @@ export interface ICave {
 
   /** Bases namespace for Obsidian Base file operations */
   bases: IBasesNamespace;
+
+  /** Canvases namespace for Obsidian Canvas file operations */
+  canvases: ICanvasesNamespace;
 
   /**
    * Refresh the internal note index.
