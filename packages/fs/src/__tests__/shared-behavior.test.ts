@@ -2,15 +2,15 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import type { IFileSystemAdapter } from '../types.js';
-import { FileSystemAdapter } from '../adapters/file-system.js';
-import { VirtualFileSystemAdapter } from '../adapters/virtual-file-system.js';
+import type { IFileSystemAdapter } from '../types';
+import { FileSystemAdapter } from '../adapters/file-system';
+import { VirtualFileSystemAdapter } from '../adapters/virtual-file-system';
 import {
   FileNotFoundError,
   IsDirectoryError,
   NotADirectoryError,
   DirectoryNotEmptyError,
-} from '../errors.js';
+} from '../errors';
 
 /**
  * Contract tests that both FileSystemAdapter and VirtualFileSystemAdapter must pass.

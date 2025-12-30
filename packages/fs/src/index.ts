@@ -11,7 +11,7 @@ export type {
   VirtualFileTree,
   SerializedFileTree,
   IFileSystemAdapter,
-} from './types.js';
+} from './types';
 
 // Errors
 export {
@@ -24,11 +24,11 @@ export {
   PathSecurityError,
   PermissionError,
   InvalidPathError,
-} from './errors.js';
+} from './errors';
 
 // Adapters
-export { FileSystemAdapter } from './adapters/file-system.js';
-export { VirtualFileSystemAdapter } from './adapters/virtual-file-system.js';
+export { FileSystemAdapter } from './adapters/file-system';
+export { VirtualFileSystemAdapter } from './adapters/virtual-file-system';
 
 // Utilities (exported for advanced usage)
 export {
@@ -45,5 +45,5 @@ export {
   bytesToString,
   bytesToBase64,
   base64ToBytes,
-} from './utils.js';
+} from './utils';
 

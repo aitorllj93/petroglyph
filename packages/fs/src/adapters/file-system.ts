@@ -10,20 +10,20 @@ import type {
   WatchCallback,
   Watcher,
   WatchEventType,
-} from '../types.js';
+} from '../types';
 import {
   FileNotFoundError,
   IsDirectoryError,
   NotADirectoryError,
   DirectoryNotEmptyError,
-} from '../errors.js';
+} from '../errors';
 import {
   validatePath,
   joinPath,
   basename,
   stringToBytes,
   bytesToString,
-} from '../utils.js';
+} from '../utils';
 
 /**
  * File system adapter that wraps Node.js fs module.
@@ -216,7 +216,7 @@ export class FileSystemAdapter implements IFileSystemAdapter {
 
   watch(path: string, callback: WatchCallback): Watcher {
     const absolutePath = this.resolvePath(path);
-    
+
     const watcher = fsSync.watch(
       absolutePath,
       { recursive: true },
@@ -224,7 +224,7 @@ export class FileSystemAdapter implements IFileSystemAdapter {
         if (!filename) return;
 
         const relativePath = joinPath(path, filename.toString().replace(/\\/g, '/'));
-        
+
         // Map Node.js events to our event types
         let type: WatchEventType;
         if (eventType === 'rename') {

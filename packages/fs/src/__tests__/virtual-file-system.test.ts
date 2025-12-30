@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { VirtualFileSystemAdapter } from '../adapters/virtual-file-system.js';
+import { VirtualFileSystemAdapter } from '../adapters/virtual-file-system';
 
 describe('VirtualFileSystemAdapter - Specific Tests', () => {
   let adapter: VirtualFileSystemAdapter;
@@ -319,7 +319,7 @@ describe('VirtualFileSystemAdapter - Specific Tests', () => {
     });
 
     it('should reject paths with leading slashes for security', async () => {
-      const { PathSecurityError } = await import('../errors.js');
+      const { PathSecurityError } = await import('../errors');
       await expect(adapter.writeTextFile('/test.txt', 'Hello')).rejects.toThrow(
         PathSecurityError
       );

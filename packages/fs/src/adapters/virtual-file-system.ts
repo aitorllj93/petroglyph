@@ -9,14 +9,14 @@ import type {
   WatchEventType,
   VirtualFileTree,
   SerializedFileTree,
-} from '../types.js';
+} from '../types';
 import {
   FileNotFoundError,
   FileExistsError,
   IsDirectoryError,
   NotADirectoryError,
   DirectoryNotEmptyError,
-} from '../errors.js';
+} from '../errors';
 import {
   validatePath,
   normalizePath,
@@ -29,7 +29,7 @@ import {
   bytesToString,
   bytesToBase64,
   base64ToBytes,
-} from '../utils.js';
+} from '../utils';
 
 interface FileEntry {
   content: Uint8Array;
@@ -112,7 +112,7 @@ export class VirtualFileSystemAdapter implements IFileSystemAdapter {
 
   async readFile(path: string): Promise<Uint8Array> {
     const normalized = validatePath(path);
-    
+
     if (this.directories.has(normalized)) {
       throw new IsDirectoryError(path);
     }
@@ -229,7 +229,7 @@ export class VirtualFileSystemAdapter implements IFileSystemAdapter {
         const relativePath = normalized === '' ? filePath : filePath.slice(prefix.length);
         const parts = relativePath.split('/');
         const name = parts[0];
-        
+
         if (name && !entries.has(name)) {
           if (parts.length === 1) {
             // Direct file

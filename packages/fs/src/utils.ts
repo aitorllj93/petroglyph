@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { InvalidPathError, PathSecurityError } from './errors.js';
+import { InvalidPathError, PathSecurityError } from './errors';
 
 /**
  * Normalize a path to use forward slashes and remove redundant separators
