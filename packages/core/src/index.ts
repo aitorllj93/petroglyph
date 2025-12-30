@@ -72,7 +72,6 @@ export {
   PetroglyphError,
   NoteNotFoundError,
   NoteExistsError,
-  InvalidFrontmatterError,
   RendererNotConfiguredError,
   InvalidNotePathError,
   AmbiguousNoteError,

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'bun:test';
 import { z } from 'zod';
 import { VirtualFileSystem } from '@petroglyph/fs';
 import { createCave } from '../cave';
-import { InvalidFrontmatterError } from '../errors';
+import { InvalidFrontmatterError } from '@petroglyph/utils/frontmatter';
 
 describe('TypedNotesNamespace', () => {
   let fs: VirtualFileSystem;

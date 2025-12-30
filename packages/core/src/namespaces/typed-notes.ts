@@ -9,7 +9,7 @@ import type {
   PaginatedResult,
   NoteSearchResult,
 } from '../types';
-import { InvalidFrontmatterError } from '../errors';
+import { InvalidFrontmatterError } from '@petroglyph/utils/frontmatter';
 import { paginateArray } from '../utils';
 
 /**

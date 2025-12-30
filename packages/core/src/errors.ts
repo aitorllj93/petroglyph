@@ -35,20 +35,6 @@ export class NoteExistsError extends PetroglyphError {
   }
 }
 
-/**
- * Thrown when frontmatter parsing or validation fails
- */
-export class InvalidFrontmatterError extends PetroglyphError {
-  readonly rawFrontmatter?: string;
-  readonly validationErrors?: unknown;
-
-  constructor(message: string, rawFrontmatter?: string, validationErrors?: unknown) {
-    super(message);
-    this.name = 'InvalidFrontmatterError';
-    this.rawFrontmatter = rawFrontmatter;
-    this.validationErrors = validationErrors;
-  }
-}
 
 /**
  * Thrown when trying to render without a configured renderer

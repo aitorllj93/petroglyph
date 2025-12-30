@@ -2,6 +2,7 @@ import type { IFileSystem, DirEntry } from '@petroglyph/fs';
 import type { IRenderer, RenderResult } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
 import { parseFrontmatter, serializeFrontmatter } from '@petroglyph/utils/frontmatter';
+import { contentMatches, filenameMatches, findMatches, isMarkdownFile  } from '@petroglyph/utils/markdown';
 import type { ZodType } from 'zod';
 import type {
   Note,
@@ -28,10 +29,6 @@ import {
   dirname,
   basenameWithoutExtension,
   findNearestMatch,
-  isMarkdownFile,
-  contentMatches,
-  filenameMatches,
-  findMatches,
   extractMetadata,
   paginateArray,
 } from '../utils';
