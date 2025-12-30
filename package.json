@@ -10,6 +10,7 @@
     "publish:packages": "turbo run build && npm publish --workspace=@petroglyph/core --workspace=@petroglyph/fs --workspace=@petroglyph/renderer --workspace=@petroglyph/search --workspace=@petroglyph/vitest-config"
   },
   "devDependencies": {
+    "bunup": "^0.16.11",
     "prettier": "^3.5.0",
     "turbo": "^2.7.2",
     "typescript": "5.7.3"

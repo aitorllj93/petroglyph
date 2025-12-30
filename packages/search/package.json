@@ -23,8 +23,8 @@
     "README.md"
   ],
   "scripts": {
-    "dev": "tsc --watch",
-    "build": "tsc",
+    "dev": "bunup --watch",
+    "build": "bunup",
     "test": "bun test",
     "prepublishOnly": "bun run build"
   },
