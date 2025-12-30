@@ -233,6 +233,25 @@ describe('Formula Engine', () => {
 			// Note: Direct comparison with link objects requires special handling
 			expect(evaluateFormula('type.text == "Tareas"', context)).toBe(true);
 		});
+
+		it('should compare wikilink strings with link objects', () => {
+			const context: FormulaContext = {
+				subtype: '[[Personas]]',
+				file: {},
+			};
+			const result = evaluateFormula('subtype == link("Personas")', context);
+			expect(result).toBe(true);
+		});
+
+		it('should compare wikilinks with aliases correctly', () => {
+			const context: FormulaContext = {
+				subtype: '[[Personas|People]]',
+				file: {},
+			};
+			// Should compare the target (Personas), not the alias
+			const result = evaluateFormula('subtype == link("Personas")', context);
+			expect(result).toBe(true);
+		});
 	});
 
 	describe('Formula References', () => {

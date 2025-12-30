@@ -968,6 +968,35 @@ const unwrapValue = (value: unknown): unknown => {
 	return value;
 };
 
+/**
+ * Parse a wikilink string (e.g., "[[target]]" or "[[target|alias]]") and extract the target.
+ * Returns null if the string is not a wikilink.
+ */
+const parseWikilink = (str: string): string | null => {
+	const match = str.match(/^\[\[([^\]]+)\]\]$/);
+	if (!match || !match[1]) return null;
+
+	const content = match[1];
+	// Handle alias: [[target|alias]] -> extract target
+	const pipeIndex = content.indexOf('|');
+	if (pipeIndex >= 0) {
+		return content.substring(0, pipeIndex).trim();
+	}
+	return content.trim();
+};
+
+/**
+ * Check if a value is a link object (has isLink: true property).
+ */
+const isLinkObject = (value: unknown): value is FormulaLink => {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'isLink' in value &&
+		(value as { isLink: unknown }).isLink === true
+	);
+};
+
 // =============================================================================
 // Global Functions
 // =============================================================================
@@ -1510,8 +1539,55 @@ const createParser = (): ExprEvalParser => {
 		};
 	};
 
-	parser.binaryOps["=="] = createComparison((a, b) => a === b);
-	parser.binaryOps["!="] = createComparison((a, b) => a !== b);
+	// Override == operator to handle link comparisons with wikilinks
+	parser.binaryOps["=="] = (a: unknown, b: unknown) => {
+		const aUnwrapped = unwrapValue(a);
+		const bUnwrapped = unwrapValue(b);
+
+		// Handle link object comparisons
+		const aIsLink = isLinkObject(aUnwrapped);
+		const bIsLink = isLinkObject(bUnwrapped);
+
+		// If both are link objects, compare their text or url
+		if (aIsLink && bIsLink) {
+			const aLink = aUnwrapped as FormulaLink;
+			const bLink = bUnwrapped as FormulaLink;
+			return aLink.text === bLink.text || aLink.url === bLink.url;
+		}
+
+		// If one is a link object and the other is a string, check if string is a wikilink
+		if (aIsLink && typeof bUnwrapped === 'string') {
+			const aLink = aUnwrapped as FormulaLink;
+			const wikilinkTarget = parseWikilink(bUnwrapped);
+			if (wikilinkTarget !== null) {
+				// Compare wikilink target with link text or url
+				return aLink.text === wikilinkTarget || aLink.url === wikilinkTarget;
+			}
+		}
+
+		if (bIsLink && typeof aUnwrapped === 'string') {
+			const bLink = bUnwrapped as FormulaLink;
+			const wikilinkTarget = parseWikilink(aUnwrapped);
+			if (wikilinkTarget !== null) {
+				// Compare wikilink target with link text or url
+				return bLink.text === wikilinkTarget || bLink.url === wikilinkTarget;
+			}
+		}
+
+		// Fall back to standard comparison
+		return createComparison((a, b) => a === b)(a, b);
+	};
+
+	// Store reference to == operator for != to use
+	const equalsOp = parser.binaryOps["=="];
+
+	// Override != operator to handle link comparisons with wikilinks
+	parser.binaryOps["!="] = (a: unknown, b: unknown) => {
+		if (!equalsOp) {
+			return createComparison((a, b) => a !== b)(a, b);
+		}
+		return !equalsOp(a, b);
+	};
 	parser.binaryOps["<"] = createComparison((a, b) => a < b);
 	parser.binaryOps[">"] = createComparison((a, b) => a > b);
 	parser.binaryOps["<="] = createComparison((a, b) => a <= b);
