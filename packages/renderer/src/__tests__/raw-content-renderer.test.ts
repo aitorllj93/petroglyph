@@ -221,8 +221,6 @@ Content`;
 
       const result = await renderer.render(content);
 
-      console.log(result.metadata.frontmatter);
-
       expect(result.metadata.frontmatter?.title).toBeNull();
       expect(result.metadata.frontmatter?.description).toBeNull();
       // A key with empty value followed by another key becomes empty array
