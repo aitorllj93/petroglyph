@@ -334,6 +334,20 @@ describe('Formula Engine', () => {
 			expect(evaluateFormula('', context)).toBe(null);
 			expect(evaluateFormula('   ', context)).toBe(null);
 		});
+
+		it('should return undefined for undefined variables instead of throwing', () => {
+			const context: FormulaContext = { file: {} };
+			// Variable 'subtype' is not defined in context, should return undefined
+			const result = evaluateFormula('subtype', context);
+			expect(result).toBeUndefined();
+		});
+
+		it('should handle comparisons with undefined variables', () => {
+			const context: FormulaContext = { file: {} };
+			// Comparison with undefined variable should return undefined, not throw
+			const result = evaluateFormula('subtype == link("Personas")', context);
+			expect(result).toBeUndefined();
+		});
 	});
 });
 

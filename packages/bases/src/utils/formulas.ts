@@ -1801,8 +1801,13 @@ const evaluateFormulaInternal = (
 		if (error instanceof FormulaError) {
 			throw error;
 		}
+		// If variable is undefined, silently return undefined instead of crashing
+		const errorMessage = (error as Error).message || String(error);
+		if (errorMessage.includes('undefined variable')) {
+			return undefined;
+		}
 		throw new FormulaError(
-			`Failed to evaluate formula: ${(error as Error).message}`,
+			`Failed to evaluate formula: ${errorMessage}`,
 			formula,
 			error,
 		);
