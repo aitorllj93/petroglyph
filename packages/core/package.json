@@ -18,7 +18,7 @@
     "@petroglyph/ssr": "*"
   },
   "peerDependencies": {
-    "zod": "^3.0.0"
+    "zod": "^3.0.0 || ^4.0.0"
   },
   "peerDependenciesMeta": {
     "zod": {
@@ -31,6 +31,6 @@
     "@vitest/coverage-istanbul": "^3.2.4",
     "typescript": "latest",
     "vitest": "^3.2.4",
-    "zod": "^3.24.0"
+    "zod": "^4.0.0"
   }
 }
