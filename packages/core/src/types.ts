@@ -819,6 +819,82 @@ export interface ICanvasesNamespace {
   search(term: string, options?: CanvasSearchOptions & PaginationOptions): Promise<PaginatedResult<CanvasSearchResult>>;
 }
 
+// ============================================
+// Tree Types
+// ============================================
+
+/**
+ * A node in the nested tree structure
+ */
+export interface TreeNode {
+  /** Name of the file or directory */
+  name: string;
+  /** Full path relative to cave root */
+  path: string;
+  /** Type of entry */
+  type: 'file' | 'directory';
+  /** Child nodes (only for directories) */
+  children?: TreeNode[];
+}
+
+/**
+ * A flat entry representing a file or directory with depth information
+ */
+export interface FlatTreeEntry {
+  /** Name of the file or directory */
+  name: string;
+  /** Full path relative to cave root */
+  path: string;
+  /** Type of entry */
+  type: 'file' | 'directory';
+  /** Nesting depth (0 = root level) */
+  depth: number;
+  /** Path of the parent directory (null for root entries) */
+  parentPath: string | null;
+}
+
+/**
+ * Options for tree operations
+ */
+export interface TreeOptions {
+  /**
+   * Starting path for the tree (relative to cave root).
+   * If not provided, starts from the root.
+   */
+  path?: string;
+  /**
+   * Filter files by extensions (without dot).
+   * Directories are always included when they contain matching files.
+   * @example ['md', 'pdf']
+   */
+  extensions?: string[];
+  /**
+   * Maximum depth to traverse.
+   * 0 = only the starting directory contents
+   * undefined = no limit
+   */
+  maxDepth?: number;
+}
+
+/**
+ * Tree namespace providing directory tree operations
+ */
+export interface ITreeNamespace {
+  /**
+   * Get the cave structure as a nested tree
+   * @param options - Tree options
+   * @returns Root node with nested children
+   */
+  nested(options?: TreeOptions): Promise<TreeNode>;
+
+  /**
+   * Get the cave structure as a flat list
+   * @param options - Tree options
+   * @returns Array of entries with depth information
+   */
+  flat(options?: TreeOptions): Promise<FlatTreeEntry[]>;
+}
+
 /**
  * The main Cave interface providing access to all namespaces
  */
@@ -835,13 +911,13 @@ export interface ICave {
   /** Canvases namespace for Obsidian Canvas file operations */
   canvases: ICanvasesNamespace;
 
+  /** Tree namespace for directory tree operations */
+  tree: ITreeNamespace;
+
   /**
    * Refresh the internal note index.
    * Call this after adding/removing notes outside of the Cave API.
    */
   refresh(): Promise<void>;
-
-  // Future namespaces:
-  // canvases: ICanvasesNamespace;
 }
 

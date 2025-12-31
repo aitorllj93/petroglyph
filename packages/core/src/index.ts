@@ -47,6 +47,11 @@ export type {
   BaseSearchOptions,
   BaseSearchMatch,
   BaseSearchResult,
+  // Tree types
+  TreeNode,
+  FlatTreeEntry,
+  TreeOptions,
+  ITreeNamespace,
 } from './types';
 
 // Errors

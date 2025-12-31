@@ -1,8 +1,8 @@
 import type { IFileSystem } from '@petroglyph/fs';
 import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
-import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace, IBasesNamespace, ICanvasesNamespace } from './types';
-import { NotesNamespace, NoteChangeCallback, FilesNamespace, BasesNamespace, CanvasesNamespace } from './namespaces';
+import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace, IBasesNamespace, ICanvasesNamespace, ITreeNamespace } from './types';
+import { NotesNamespace, NoteChangeCallback, FilesNamespace, BasesNamespace, CanvasesNamespace, TreeNamespace } from './namespaces';
 import { NoteIndex } from './utils';
 import { parseFrontmatter } from '@petroglyph/utils/frontmatter';
 
@@ -188,6 +188,7 @@ class Cave implements ICave {
   readonly files: IFilesNamespace;
   readonly bases: IBasesNamespace;
   readonly canvases: ICanvasesNamespace;
+  readonly tree: ITreeNamespace;
   private readonly fs: IFileSystem;
   private readonly renderer?: IConfigurableRenderer;
   private readonly searchEngine?: ISearchEngine;
@@ -245,6 +246,11 @@ class Cave implements ICave {
 
     // Create the canvases namespace
     this.canvases = new CanvasesNamespace(
+      options.fileSystem
+    );
+
+    // Create the tree namespace
+    this.tree = new TreeNamespace(
       options.fileSystem
     );
   }
