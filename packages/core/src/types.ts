@@ -895,6 +895,92 @@ export interface ITreeNamespace {
   flat(options?: TreeOptions): Promise<FlatTreeEntry[]>;
 }
 
+// ============================================
+// Graph Types
+// ============================================
+
+/**
+ * A node in the graph representing a note
+ */
+export interface GraphNode {
+  /** Unique identifier - path of the note */
+  id: string;
+  /** Name without extension */
+  name: string;
+  /** Full path relative to cave root */
+  path: string;
+  /** Whether the note exists (false for unresolved links) */
+  exists: boolean;
+}
+
+/**
+ * An edge in the graph representing a link between notes
+ */
+export interface GraphEdge {
+  /** Source node ID (the note containing the link) */
+  source: string;
+  /** Target node ID (the note being linked to) */
+  target: string;
+  /** Type of link that created this edge */
+  type: 'wikilink' | 'markdown' | 'embed' | 'frontmatter';
+}
+
+/**
+ * A graph structure containing nodes and edges
+ */
+export interface Graph {
+  /** All nodes in the graph */
+  nodes: GraphNode[];
+  /** All edges in the graph */
+  edges: GraphEdge[];
+}
+
+/**
+ * Options for generating a graph
+ */
+export interface GraphOptions {
+  /**
+   * Include nodes for unresolved links (notes that don't exist).
+   * When true, creates nodes with exists: false for broken links.
+   * @default false
+   */
+  includeUnresolved?: boolean;
+}
+
+/**
+ * Options for generating a partial graph from a starting note
+ */
+export interface PartialGraphOptions extends GraphOptions {
+  /**
+   * Depth of connections to include.
+   * 1 = only direct links from the starting note
+   * 2 = direct links + links from those notes
+   * etc.
+   * @default 1
+   */
+  depth?: number;
+}
+
+/**
+ * Graph namespace providing graph operations for note connections
+ */
+export interface IGraphNamespace {
+  /**
+   * Generate a full graph of all notes and their connections
+   * @param options - Graph options
+   * @returns Graph with all nodes and edges
+   */
+  full(options?: GraphOptions): Promise<Graph>;
+
+  /**
+   * Generate a partial graph starting from a specific note
+   * @param noteId - Starting note identifier (path, wikilink, or name)
+   * @param options - Partial graph options including depth
+   * @returns Graph with nodes reachable within the specified depth
+   */
+  partial(noteId: string, options?: PartialGraphOptions): Promise<Graph>;
+}
+
 /**
  * The main Cave interface providing access to all namespaces
  */
@@ -913,6 +999,9 @@ export interface ICave {
 
   /** Tree namespace for directory tree operations */
   tree: ITreeNamespace;
+
+  /** Graph namespace for note connection graph operations */
+  graph: IGraphNamespace;
 
   /**
    * Refresh the internal note index.

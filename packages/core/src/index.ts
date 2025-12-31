@@ -52,6 +52,13 @@ export type {
   FlatTreeEntry,
   TreeOptions,
   ITreeNamespace,
+  // Graph types
+  GraphNode,
+  GraphEdge,
+  Graph,
+  GraphOptions,
+  PartialGraphOptions,
+  IGraphNamespace,
 } from './types';
 
 // Errors

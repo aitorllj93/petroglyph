@@ -1,8 +1,8 @@
 import type { IFileSystem } from '@petroglyph/fs';
 import type { IConfigurableRenderer, ResolvedLink, ResolvedEmbed } from '@petroglyph/renderer';
 import type { ISearchEngine } from '@petroglyph/search';
-import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace, IBasesNamespace, ICanvasesNamespace, ITreeNamespace } from './types';
-import { NotesNamespace, NoteChangeCallback, FilesNamespace, BasesNamespace, CanvasesNamespace, TreeNamespace } from './namespaces';
+import type { CaveOptions, ICave, INotesNamespace, IFilesNamespace, IBasesNamespace, ICanvasesNamespace, ITreeNamespace, IGraphNamespace } from './types';
+import { NotesNamespace, NoteChangeCallback, FilesNamespace, BasesNamespace, CanvasesNamespace, TreeNamespace, GraphNamespace } from './namespaces';
 import { NoteIndex } from './utils';
 import { parseFrontmatter } from '@petroglyph/utils/frontmatter';
 
@@ -189,11 +189,13 @@ class Cave implements ICave {
   readonly bases: IBasesNamespace;
   readonly canvases: ICanvasesNamespace;
   readonly tree: ITreeNamespace;
+  readonly graph: IGraphNamespace;
   private readonly fs: IFileSystem;
   private readonly renderer?: IConfigurableRenderer;
   private readonly searchEngine?: ISearchEngine;
   private index: NoteIndex;
   private readonly autoRefresh: boolean;
+  private graphNamespace: GraphNamespace;
 
   constructor(
     options: CaveOptions,
@@ -253,6 +255,13 @@ class Cave implements ICave {
     this.tree = new TreeNamespace(
       options.fileSystem
     );
+
+    // Create the graph namespace
+    this.graphNamespace = new GraphNamespace(
+      this.notes,
+      this.index
+    );
+    this.graph = this.graphNamespace;
   }
 
   /**
@@ -267,6 +276,10 @@ class Cave implements ICave {
       const resolvers = createResolvers(this.index, this.fs, this.renderer);
       this.renderer.configure(resolvers);
     }
+
+    // Update the graph namespace with the new index
+    this.graphNamespace = new GraphNamespace(this.notes, this.index);
+    (this as { graph: IGraphNamespace }).graph = this.graphNamespace;
   }
 }
 
