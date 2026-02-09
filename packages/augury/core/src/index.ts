@@ -14,7 +14,6 @@ export type AdapterConfig<TData = Record<string, unknown>> = {
   storage: StorageOptions<TData>;
 }
 
-type RegisterAdapterFn<TData = Record<string, unknown>> = (config: AdapterConfig, adapter: Adapter<TData>) => void;
 
 export const registerAdapter = <TData = Record<string, unknown>>(config: AdapterConfig<TData>, adapter: Adapter<TData>): void => {
   adapters.push({ config, adapter });
