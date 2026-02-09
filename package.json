@@ -1,15 +1,6 @@
 {
   "name": "petroglyph",
   "version": "0.2.0",
-  "private": true,
-  "scripts": {
-    "test": "turbo run test",
-    "test:projects": "bun test",
-    "test:projects:watch": "bun test --watch",
-    "view-report": "turbo run view-report",
-    "build": "turbo run build",
-    "publish:packages": "turbo run build && npm publish --workspace=@petroglyph/core --workspace=@petroglyph/fs --workspace=@petroglyph/renderer --workspace=@petroglyph/search --workspace=@petroglyph/bases --workspace=@petroglyph/utils"
-  },
   "devDependencies": {
     "bunup": "^0.16.11",
     "prettier": "^3.5.0",
@@ -20,8 +11,22 @@
     "node": ">=18"
   },
   "packageManager": "bun@1.3.5",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ]
+  "private": true,
+  "scripts": {
+    "test": "turbo run test",
+    "test:projects": "bun test",
+    "test:projects:watch": "bun test --watch",
+    "view-report": "turbo run view-report",
+    "build": "turbo run build",
+    "publish:packages": "turbo run build && npm publish --workspace=@petroglyph/core --workspace=@petroglyph/fs --workspace=@petroglyph/renderer --workspace=@petroglyph/search --workspace=@petroglyph/bases --workspace=@petroglyph/utils"
+  },
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/**/*"
+    ],
+    "catalog": {
+      "@segha/catalog": "^4.1.1"
+    }
+  }
 }
