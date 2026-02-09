@@ -1,5 +1,4 @@
-
-import type { Movie } from '@segha/catalog/es';
+import type { Movie, TVSeries } from '@segha/catalog/es';
 import type { Configuration as TMDBConfig } from "@segha/tmdb/api";
 import type { Configuration as WatchModeConfig } from "@segha/watchmode/api";
 
@@ -9,4 +8,4 @@ export type TVAdapterConfig = {
   watchmode: WatchModeConfig;
 }
 
-export type TVAdapterData = Movie;
+export type TVAdapterData = Movie | TVSeries;

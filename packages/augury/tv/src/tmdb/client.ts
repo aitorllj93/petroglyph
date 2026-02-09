@@ -81,6 +81,26 @@ export class TMDBClient {
     });
   }
 
+  async getMovieSimilar(movieId: number, params: PaginationParams = {}): Promise<MoviesResponse> {
+    if (!movieId || movieId <= 0) {
+      throw new Error('Valid movie ID is required');
+    }
+    return this.request<MoviesResponse>(`/movie/${movieId}/similar`, {
+      page: params.page,
+      language: params.language,
+    });
+  }
+
+  async getSeriesSimilar(seriesId: number, params: PaginationParams = {}): Promise<SeriesResponse> {
+    if (!seriesId || seriesId <= 0) {
+      throw new Error('Valid series ID is required');
+    }
+    return this.request<SeriesResponse>(`/tv/${seriesId}/similar`, {
+      page: params.page,
+      language: params.language,
+    });
+  }
+
   async getAiringTodaySeries(params: PaginationParams = {}): Promise<SeriesResponse> {
     return this.request<SeriesResponse>('/tv/airing_today', {
       page: params.page,

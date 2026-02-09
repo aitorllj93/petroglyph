@@ -10,16 +10,16 @@ export type Storage<T = Record<string, unknown>> = {
   cleanupFeeds: (feeds: string[]) => Promise<void>;
 }
 
-type Cache<T = Record<string, unknown>> = {
-  get: (path: string) => Promise<Note<T> | undefined>;
-  set: (path: string, note: Note<T>, ttl?: number) => Promise<void>;
-  delete: (path: string) => Promise<void>;
-}
+export type Cache = {
+  get: <T = unknown>(key: string) => Promise<T | undefined>;
+  set: <T = unknown>(key: string, value: T, ttl?: number) => Promise<void>;
+  delete: (key: string) => Promise<void>;
+};
 
 type Context<T = Record<string, unknown>> = {
   cave: ICave;
   storage: Storage<T>;
-  cache: Cache<T>;
+  cache: Cache;
 }
 
 export type Adapter<T = Record<string, unknown>> = {
