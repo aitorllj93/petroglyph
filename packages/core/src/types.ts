@@ -296,7 +296,7 @@ export interface NoteSimpleFilter<T = Record<string, unknown>> {
   /** Filter by note content */
   content?: string;
   /** Filter by note frontmatter */
-  frontmatter?: T;
+  frontmatter?: Partial<T>;
 }
 
 export interface NoteGroupFilter<T = Record<string, unknown>> {
