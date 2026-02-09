@@ -1,9 +1,11 @@
 
 import type { CreateAdapterFn } from '@petroglyph/augury-core';
+import { mapMovie } from '@segha/catalog-mapper-tmdb';
 
 import { TMDBClient } from './tmdb/client';
 import { TVAdapterConfig, TVAdapterData } from './types';
 import { WatchModeClient } from './watchmode/client';
+import { MovieDetails } from '@segha/tmdb';
 
 export type { TVAdapterConfig, TVAdapterData };
 
@@ -15,7 +17,6 @@ const createTVAdapter: CreateAdapterFn<TVAdapterConfig, TVAdapterData> = ({
 }: TVAdapterConfig) => {
   const tmdb = new TMDBClient(options.tmdb);
   const watchmode = new WatchModeClient(options.watchmode);
-
 
   return {
     onInitialize: async ({

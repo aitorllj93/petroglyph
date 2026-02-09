@@ -2,9 +2,7 @@ import type { Configuration, Spec } from "@segha/watchmode/api";
 import type {
   IdMapping,
   StreamingSources,
-  StreamingSourcesParameters,
   TitleStreamingSources,
-  TitleStreamingSourcesParameters,
  } from "@segha/watchmode";
 
 import { WatchModeAPIError, WatchModeError } from "./error";
