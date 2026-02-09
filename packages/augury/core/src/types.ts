@@ -1,44 +1,35 @@
-type EntryData = Record<string, unknown>;
+import type { ICave, Note } from '@petroglyph/core';
 
-
-type Entry<T extends EntryData = EntryData> = {
-  path: string;
-  type: 'file' | 'directory';
-  data: T;
+export type Storage<T = Record<string, unknown>> = {
+  getStaticNotes: () => Promise<Note<T>[]>;
+  updateStaticNote: (note: Note<T>) => Promise<void>;
+  getFeedNotes: (feeds: string[], expired?: boolean) => Promise<Note<T>[]>;
+  addFeedNote: (note: Note<T>) => Promise<void>;
+  removeFeedNote: (note: Note<T>) => Promise<void>;
+  updateFeedNote: (note: Note<T>) => Promise<void>;
+  cleanupFeeds: (feeds: string[]) => Promise<void>;
 }
 
-
-type Storage = {
-  //Vault Operations
-  getStaticEntries: <T extends EntryData = EntryData>({ filters }: { filters?: Record<string, unknown> }) => Promise<Entry<T>[]>;
-  // Feed entries.
-  getFeedEntries: <T extends EntryData = EntryData>(feeds: string[], { filters }: { filters?: Record<string, unknown> }) => Promise<Entry<T>[]>;
-  addFeedEntry: <T extends EntryData = EntryData>(entry: Entry<T>, feeds: string[]) => Promise<void>;
-  removeFeedEntry: <T extends EntryData = EntryData>(entry: Entry<T>, feeds: string[]) => Promise<void>;
-  updateFeedEntry: <T extends EntryData = EntryData>(entry: Entry<T>, feeds: string[]) => Promise<void>;
-  deleteFeedEntry: <T extends EntryData = EntryData>(entry: Entry<T>, feeds: string[]) => Promise<void>;
-  cleanupFeeds: (feeds: string[]) => Promise<void>
-}
-
-type Cache = {
-  get: <T extends EntryData = EntryData>(path: string) => Promise<Entry<T> | undefined>;
-  set: <T extends EntryData = EntryData>(path: string, entry: Entry<T>, ttl?: number) => Promise<void>;
+type Cache<T = Record<string, unknown>> = {
+  get: (path: string) => Promise<Note<T> | undefined>;
+  set: (path: string, note: Note<T>, ttl?: number) => Promise<void>;
   delete: (path: string) => Promise<void>;
 }
 
-type Context = {
-  storage: Storage;
-  cache: Cache;
+type Context<T = Record<string, unknown>> = {
+  cave: ICave;
+  storage: Storage<T>;
+  cache: Cache<T>;
 }
 
-export type Adapter = {
+export type Adapter<T = Record<string, unknown>> = {
   onInitialize?: (
-    context: Context
+    context: Context<T>
   ) => Promise<void>;
-  onEntryAdded?: (entry: Entry, context: Context) => Promise<void>;
-  onEntryUpdated?: (entry: Entry, context: Context) => Promise<void>;
-  onEntryDeleted?: (entry: Entry, context: Context) => Promise<void>;
-  onDestroy?: (context: Context) => Promise<void>;
+  onNoteAdded?: (note: Note<T>, context: Context<T>) => Promise<void>;
+  onNoteUpdated?: (note: Note<T>, context: Context<T>) => Promise<void>;
+  onNoteDeleted?: (note: Note<T>, context: Context<T>) => Promise<void>;
+  onDestroy?: (context: Context<T>) => Promise<void>;
 }
 
-export type CreateAdapterFn<TConfig extends Record<string, unknown> = Record<string, unknown>> = (config: TConfig) => Adapter;
+export type CreateAdapterFn<TConfig extends Record<string, unknown> = Record<string, unknown>, TData = Record<string, unknown>> = (config: TConfig) => Adapter<TData>;

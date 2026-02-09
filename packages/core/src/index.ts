@@ -4,6 +4,7 @@ export { createCave } from './cave';
 // Types
 export type {
   Note,
+  NoteFilter,
   CaveOptions,
   GetNoteOptions,
   SearchOptions,

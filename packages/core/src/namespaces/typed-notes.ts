@@ -8,9 +8,17 @@ import type {
   PaginationOptions,
   PaginatedResult,
   NoteSearchResult,
+  NoteFilter,
 } from '../types';
 import { InvalidFrontmatterError } from '@petroglyph/utils/frontmatter';
-import { paginateArray } from '../utils';
+import { matchesNoteFilter, paginateArray } from '../utils';
+
+export type TypedNotesNamespaceOptions<T> = {
+  /** Apply a key discriminator to the notes */
+  discriminator?: NoteFilter<T>;
+  /** Parse the schema to validate the frontmatter */
+  parseSchema?: boolean;
+}
 
 /**
  * Typed notes namespace that validates frontmatter against a Zod schema
@@ -18,7 +26,10 @@ import { paginateArray } from '../utils';
 export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
   constructor(
     private readonly notes: INotesNamespace,
-    private readonly schema: ZodType<T>
+    private readonly schema: ZodType<T>,
+    private readonly options: TypedNotesNamespaceOptions<T> = {
+      parseSchema: true,
+    }
   ) {}
 
   /**
@@ -27,17 +38,24 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
   async listAll(options?: PaginationOptions): Promise<PaginatedResult<Note<T>>> {
     // Get all notes from parent (without pagination - we'll paginate the filtered result)
     const allNotesResult = await this.notes.listAll();
-    const typedNotes: Note<T>[] = [];
+    let typedNotes: Note<T>[] = [];
 
     for (const note of allNotesResult.items) {
-      const validated = this.validateFrontmatter(note.frontmatter, note.path);
-      if (validated.success) {
-        typedNotes.push({
-          ...note,
-          frontmatter: validated.data,
-        });
+      if (this.options.discriminator) {
+        if (!matchesNoteFilter<T>(note as Note<T>, this.options.discriminator ?? {})) {
+          continue;
+        }
       }
-      // Notes that don't match the schema are silently filtered out
+
+      if (this.options.parseSchema) {
+        const validated = this.validateFrontmatter(note.frontmatter, note.path);
+        if (!validated.success) {
+          continue;
+        }
+        (note as Note<T>).frontmatter = validated.data;
+      }
+
+      typedNotes.push(note as Note<T>);
     }
 
     return paginateArray(typedNotes, options);
@@ -62,6 +80,25 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
       ...note,
       frontmatter: validated.data,
     };
+  }
+
+  /** Filter notes matching a filter object */
+  async filter(
+    filter: NoteFilter<T>
+  ): Promise<Note<T>[]> {
+    // Get all notes
+    const allNotesResult = await this.listAll();
+    const allNotes = allNotesResult.items;
+
+    // Filter notes based on the filter criteria
+    const filtered: Note<T>[] = [];
+    for (const note of allNotes) {
+      if (matchesNoteFilter(note, filter)) {
+        filtered.push(note);
+      }
+    }
+
+    return filtered;
   }
 
   /**

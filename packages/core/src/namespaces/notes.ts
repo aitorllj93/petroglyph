@@ -17,6 +17,8 @@ import type {
   PaginatedResult,
   NoteSearchResult,
   SearchMatch,
+  NoteFilter,
+  UpsertNoteOptions,
 } from '../types';
 import {
   NoteNotFoundError,
@@ -27,8 +29,9 @@ import {
 import {
   extractMetadata,
   paginateArray,
+  matchesNoteFilter,
 } from '../utils';
-import { TypedNotesNamespace } from './typed-notes';
+import { TypedNotesNamespace, TypedNotesNamespaceOptions } from './typed-notes';
 
 /**
  * Callback for note changes (create/delete)
@@ -102,6 +105,25 @@ export class NotesNamespace implements INotesNamespace {
 
     // Multiple matches without nearest - throw ambiguous error
     throw new AmbiguousNoteError(id, candidates);
+  }
+
+  /** Filter notes matching a filter object */
+  async filter<T = Record<string, unknown>>(
+    filter: NoteFilter<T>
+  ): Promise<Note<T>[]> {
+    // Get all notes
+    const allNotesResult = await this.listAll();
+    const allNotes = allNotesResult.items;
+
+    // Filter notes based on the filter criteria
+    const filtered: Note<T>[] = [];
+    for (const note of allNotes) {
+      if (matchesNoteFilter(note as Note<T>, filter)) {
+        filtered.push(note as Note<T>);
+      }
+    }
+
+    return filtered;
   }
 
   /**
@@ -241,6 +263,26 @@ export class NotesNamespace implements INotesNamespace {
   }
 
   /**
+   * Upsert a note
+   */
+  async upsert(
+    path: string,
+    content: string,
+    frontmatter?: Record<string, unknown>,
+    options?: UpsertNoteOptions
+  ): Promise<Note> {
+    const existing = await this.get(path);
+
+    if (existing) {
+      return this.update(path, content, frontmatter, {
+        mergeFrontmatter: options?.mergeFrontmatter ?? false,
+      });
+    }
+
+    return this.create(path, content, frontmatter);
+  }
+
+  /**
    * Update an existing note
    */
   async update(
@@ -276,6 +318,19 @@ export class NotesNamespace implements INotesNamespace {
   }
 
   /**
+   * Patch a note
+   */
+  async patch(
+    id: string,
+    content: string,
+    frontmatter?: Record<string, unknown>,
+  ): Promise<Note> {
+    return this.update(id, content, frontmatter, {
+      mergeFrontmatter: true,
+    });
+  }
+
+  /**
    * Delete a note
    */
   async delete(id: string): Promise<void> {
@@ -302,8 +357,11 @@ export class NotesNamespace implements INotesNamespace {
   /**
    * Get a typed notes namespace
    */
-  typed<T>(schema: ZodType<T>): ITypedNotesNamespace<T> {
-    return new TypedNotesNamespace<T>(this, schema);
+  typed<T>(
+    schema: ZodType<T>,
+    options?: TypedNotesNamespaceOptions<T>
+  ): ITypedNotesNamespace<T> {
+    return new TypedNotesNamespace<T>(this, schema, options);
   }
 
   // ============================================

@@ -32,7 +32,8 @@
     }
   },
   "dependencies": {
-    "@petroglyph/core": "*"
+    "@petroglyph/core": "*",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@petroglyph/typescript-config": "*",

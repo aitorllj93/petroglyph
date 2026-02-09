@@ -26,18 +26,21 @@ const cave = await createCave({
   viewExecutor: new BaseViewExecutor()
 });
 
-const base = await cave.bases.get('Kanban');
+const note = await cave.notes.get('5 plugins para potenciar los mapas mentales en Obsidian Canvas - XDA');
+console.log(note);
 
-const viewResult = await cave.bases.executeView<{
-  label: string;
-  items: Note[];
-}>(base, 'Hoy');
+// const base = await cave.bases.get('Kanban');
 
-if (viewResult.items.length > 0) {
-  for (const item of viewResult.items) {
-    console.log(`${item.label}:`);
-    for (const note of item.items) {
-      console.log(`  ${note.name}: ${note.frontmatter.status}`);
-    }
-  }
-}
+// const viewResult = await cave.bases.executeView<{
+//   label: string;
+//   items: Note[];
+// }>(base, 'Hoy');
+
+// if (viewResult.items.length > 0) {
+//   for (const item of viewResult.items) {
+//     console.log(`${item.label}:`);
+//     for (const note of item.items) {
+//       console.log(`  ${note.name}: ${note.frontmatter.status}`);
+//     }
+//   }
+// }

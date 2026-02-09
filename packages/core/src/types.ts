@@ -5,6 +5,7 @@ import type { Base, ViewData, IViewExecutor } from '@petroglyph/bases';
 import { Canvas } from '@petroglyph/canvases';
 
 import type { ZodType } from 'zod';
+import { TypedNotesNamespaceOptions } from './namespaces/typed-notes';
 
 // ============================================
 // Metadata Types
@@ -285,6 +286,28 @@ export interface PaginatedResult<T> {
 }
 
 // ============================================
+// Filter Options & Results
+// ============================================
+export interface NoteSimpleFilter<T = Record<string, unknown>> {
+  /** Filter by note path */
+  path?: string;
+  /** Filter by note name */
+  name?: string;
+  /** Filter by note content */
+  content?: string;
+  /** Filter by note frontmatter */
+  frontmatter?: T;
+}
+
+export interface NoteGroupFilter<T = Record<string, unknown>> {
+  and?: (NoteSimpleFilter<T>|NoteGroupFilter<T>)[];
+  or?: (NoteSimpleFilter<T>|NoteGroupFilter<T>)[];
+  not?: (NoteSimpleFilter<T>|NoteGroupFilter<T>);
+}
+
+export type NoteFilter<T = Record<string, unknown>> = NoteSimpleFilter<T> | NoteGroupFilter<T>;
+
+// ============================================
 // Search Options & Results
 // ============================================
 
@@ -332,6 +355,14 @@ export interface NoteSearchResult<T = Record<string, unknown>> {
 export interface CreateNoteOptions {
   /** Whether to overwrite if the note already exists */
   overwrite?: boolean;
+}
+
+/**
+ * Options for upserting a note
+ */
+export interface UpsertNoteOptions {
+  /** If true, merge frontmatter with existing instead of replacing */
+  mergeFrontmatter?: boolean;
 }
 
 /**
@@ -386,6 +417,13 @@ export interface ITypedNotesNamespace<T> {
   get(id: string, options?: GetNoteOptions): Promise<Note<T>>;
 
   /**
+   * Filter notes that match the schema
+   * @param filter - Filter object
+   * @returns Filtered notes
+   */
+  filter(filter: NoteFilter<T>): Promise<Note<T>[]>;
+
+  /**
    * Search notes that match the schema
    * @param term - Search term
    * @param options - Search and pagination options
@@ -415,6 +453,13 @@ export interface INotesNamespace {
   get(id: string, options?: GetNoteOptions): Promise<Note>;
 
   /**
+   * Filter notes by a filter object
+   * @param filter - Filter object
+   * @returns Filtered notes
+   */
+  filter<T = Record<string, unknown>>(filter: NoteFilter<T>): Promise<Note<T>[]>;
+
+  /**
    * Search notes by term (searches in filename and content)
    * @param term - Search term
    * @param options - Search and pagination options
@@ -440,6 +485,20 @@ export interface INotesNamespace {
   ): Promise<Note>;
 
   /**
+   * Upsert a note
+   * @param path - Path for the note (with or without .md extension)
+   * @param content - Note content (without frontmatter)
+   * @param frontmatter - Optional frontmatter object
+   * @param options - Upsert options
+   */
+  upsert(
+    id: string,
+    content: string,
+    frontmatter?: Record<string, unknown>,
+    options?: UpsertNoteOptions
+  ): Promise<Note>;
+
+  /**
    * Update an existing note
    * @param id - Note identifier
    * @param content - New content
@@ -451,6 +510,19 @@ export interface INotesNamespace {
     content: string,
     frontmatter?: Record<string, unknown>,
     options?: UpdateNoteOptions
+  ): Promise<Note>;
+
+  /**
+   * Patch a note
+   * @param id - Note identifier
+   * @param content - New content
+   * @param frontmatter - New frontmatter (replaces existing unless mergeFrontmatter is true)
+   * @param options - Update options
+   */
+  patch(
+    id: string,
+    content: string,
+    frontmatter?: Record<string, unknown>,
   ): Promise<Note>;
 
   /**
@@ -470,7 +542,7 @@ export interface INotesNamespace {
    * Get a typed notes namespace with schema validation
    * @param schema - Zod schema for frontmatter validation
    */
-  typed<T>(schema: ZodType<T>): ITypedNotesNamespace<T>;
+  typed<T>(schema: ZodType<T>, options?: TypedNotesNamespaceOptions<T>): ITypedNotesNamespace<T>;
 }
 
 // ============================================
