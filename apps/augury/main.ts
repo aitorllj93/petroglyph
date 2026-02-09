@@ -1,36 +1,13 @@
-import { registerAdapter, type AdapterConfig } from '@petroglyph/augury-core';
-import createTVAdapter, { type TVAdapterConfig, type TVAdapterData } from '@petroglyph/augury-tv';
+import 'varlock/auto-load';
+import { ENV } from 'varlock/env';
 
-
-const TV_ADAPTER_CONFIG: AdapterConfig = {
-  storage: {
-    feedFolder: 'augury/feeds',
-    staticFolder: 'augury/static',
-    discriminator: {
-      or: [
-        {
-          frontmatter: {
-            type: 'movie',
-          }
-        }
-      ]
-    },
-  },
-}
-
-const TV_ADAPTER_OPTIONS: TVAdapterConfig = {
-  language: 'en-US',
-  tmdb: {
-    apiKey: ''
-  },
-  watchmode: {
-    apiKey: ''
-  },
-}
+import { registerAdapter } from '@petroglyph/augury-core';
+import createTVAdapter, { type TVAdapterData } from '@petroglyph/augury-tv';
 
 registerAdapter<TVAdapterData>({
+  caveDir: ENV.CAVE_DIR,
   storage: {
-    feedFolder: 'augury/feeds',
+    feedFolder: 'augury/feeds/tv',
     staticFolder: 'augury/static',
     discriminator: {
       or: [
@@ -39,12 +16,15 @@ registerAdapter<TVAdapterData>({
             format: "[[Películas]]",
           }
         },
-        {
-          frontmatter: {
-            format: "[[Series]]",
-          }
-        }
       ]
     },
   },
-}, createTVAdapter(TV_ADAPTER_OPTIONS));
+}, createTVAdapter({
+  language: 'en-US',
+  tmdb: {
+    apiKey: ENV.TMDB_API_KEY,
+  },
+  watchmode: {
+    apiKey: ENV.WATCHMODE_API_KEY,
+  },
+}));

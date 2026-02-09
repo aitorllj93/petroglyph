@@ -10,6 +10,7 @@ const adapters: {
 }[] = [];
 
 export type AdapterConfig<TData = Record<string, unknown>> = {
+  caveDir: string;
   storage: StorageOptions<TData>;
 }
 
