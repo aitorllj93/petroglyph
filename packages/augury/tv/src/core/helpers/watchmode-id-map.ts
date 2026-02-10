@@ -1,7 +1,7 @@
 import type { IdMappingEntry } from '@segha/watchmode';
-import type { Cache } from '@petroglyph/augury-core';
-import type { WatchModeClient } from '../watchmode/client';
+
 import { cachedFetch } from './cache-utils';
+import { TVAdapterConfig, TVAdapterContext, TVServices } from '../types';
 
 export type WatchModeIdIndex = Map<string, IdMappingEntry>;
 
@@ -10,15 +10,15 @@ function buildKey(tmdbType: string, tmdbId: string): string {
 }
 
 export async function buildWatchModeIdIndex(
-  watchmode: WatchModeClient,
-  cache: Cache,
-  ttl: number,
+  services: TVServices,
+  context: TVAdapterContext,
+  config: TVAdapterConfig,
 ): Promise<WatchModeIdIndex> {
   const entries = await cachedFetch(
-    cache,
+    context.cache,
     'watchmode:id_map',
-    () => watchmode.getTitleIdMap(),
-    ttl,
+    () => services.watchmode.getTitleIdMap(),
+    config.cacheTTL,
   );
 
   const index: WatchModeIdIndex = new Map();

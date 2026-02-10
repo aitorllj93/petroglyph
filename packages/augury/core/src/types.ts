@@ -3,7 +3,7 @@ import type { ICave, Note } from '@petroglyph/core';
 export type Storage<T = Record<string, unknown>> = {
   getStaticNotes: () => Promise<Note<T>[]>;
   updateStaticNote: (note: Note<T>) => Promise<void>;
-  getFeedNotes: (feeds: string[], expired?: boolean) => Promise<Note<T>[]>;
+  getFeedNotes: (feeds?: string[], expired?: boolean) => Promise<Note<T>[]>;
   addFeedNote: (note: Note<T>) => Promise<void>;
   removeFeedNote: (note: Note<T>) => Promise<void>;
   updateFeedNote: (note: Note<T>) => Promise<void>;
@@ -16,10 +16,18 @@ export type Cache = {
   delete: (key: string) => Promise<void>;
 };
 
-type Context<T = Record<string, unknown>> = {
+type Logger = {
+  debug: (message: string, ...args: unknown[]) => void;
+  info: (message: string, ...args: unknown[]) => void;
+  warn: (message: string, ...args: unknown[]) => void;
+  error: (message: string, error?: Error) => void;
+};
+
+export type Context<T = Record<string, unknown>> = {
   cave: ICave;
   storage: Storage<T>;
   cache: Cache;
+  logger: Logger;
 }
 
 export type Adapter<T = Record<string, unknown>> = {

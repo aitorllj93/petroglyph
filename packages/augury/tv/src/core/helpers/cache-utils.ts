@@ -4,7 +4,7 @@ export async function cachedFetch<T>(
   cache: Cache,
   key: string,
   fetcher: () => Promise<T>,
-  ttl: number,
+  ttl?: number,
 ): Promise<T> {
   const cached = await cache.get<T>(key);
 

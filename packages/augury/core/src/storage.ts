@@ -66,11 +66,11 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
     });
   }
 
-  async getFeedNotes(feeds: string[], expired?: boolean): Promise<Note<WithFeeds<T>>[]> {
+  async getFeedNotes(feeds?: string[], expired?: boolean): Promise<Note<WithFeeds<T>>[]> {
     const notes = await this.notes.filter(this.feedNotesFilter);
 
     return notes.filter((note) => {
-      const inFeeds = note.frontmatter.feeds?.some((feed) => feeds.includes(feed));
+      const inFeeds = feeds ? note.frontmatter.feeds?.some((feed) => feeds.includes(feed)) : true;
 
       if (expired) {
         const lastSynced = new Date(note.frontmatter.last_synced ?? 0);

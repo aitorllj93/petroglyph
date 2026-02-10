@@ -1,64 +1,40 @@
+import type { CreateAdapterFn } from '@petroglyph/augury-core';
 
-import type { Cache, CreateAdapterFn, Storage } from '@petroglyph/augury-core';
-import ms from 'ms';
+import { DEFAULT_CACHE_TTL, DEFAULT_FEEDS, DEFAULT_LANGUAGE, DEFAULT_SYNC_INTERVAL } from './core/constants';
+import { sync } from './core/sync';
+import type { TVAdapterConfig, TVAdapterConfigInput, TVAdapterData, TVServices } from './core/types';
 
 import { TMDBClient } from './tmdb/client';
-import { TVAdapterConfig, TVAdapterData } from './types';
 import { WatchModeClient } from './watchmode/client';
-import { buildWatchModeIdIndex } from './helpers/watchmode-id-map';
-import { reconcileStaticNotes } from './helpers/reconcile';
-import { generateFeeds } from './helpers/feeds';
-import { generateContentBasedFeeds } from './helpers/content-based-feeds';
-import { WithFeeds } from './helpers/shared';
 
 export type { TVAdapterConfig, TVAdapterData };
 
-const CACHE_TTL = 24 * 60 * 60 * 1000;
+const createTVAdapter: CreateAdapterFn<TVAdapterConfigInput, TVAdapterData> = (
+  configInput: TVAdapterConfigInput
+) => {
+  const config: TVAdapterConfig = {
+    cacheTTL: configInput.cacheTTL ?? DEFAULT_CACHE_TTL,
+    language: configInput.language ?? DEFAULT_LANGUAGE,
+    tmdb: configInput.tmdb,
+    syncInterval: configInput.syncInterval ?? DEFAULT_SYNC_INTERVAL,
+    watchmode: configInput.watchmode,
+    feeds: configInput.feeds ?? DEFAULT_FEEDS,
+  };
 
-const createTVAdapter: CreateAdapterFn<TVAdapterConfig, TVAdapterData> = ({
-  language,
-  ...options
-}: TVAdapterConfig) => {
-  const tmdb = new TMDBClient(options.tmdb);
-  const watchmode = new WatchModeClient(options.watchmode);
+  const services: TVServices = {
+    tmdb: new TMDBClient(config.tmdb),
+    watchmode: new WatchModeClient(config.watchmode),
+  };
 
   let intervalId: NodeJS.Timeout | null = null;
 
-  const run = async (storage: Storage<WithFeeds<TVAdapterData>>, cache: Cache) => {
-    // 0. Build WatchMode ID index
-    const wmIndex = await buildWatchModeIdIndex(watchmode, cache, CACHE_TTL);
-
-    // 1-2. Get and reconcile static notes
-    const vaultEntries = await storage.getStaticNotes();
-    await reconcileStaticNotes(vaultEntries, storage, tmdb, watchmode, wmIndex, cache, language, CACHE_TTL);
-
-    // Re-fetch after reconciliation
-    const reconciledEntries = await storage.getStaticNotes();
-
-    // Build set of existing TMDB IDs for dedup
-    const existingTmdbIds = new Set<string>();
-    for (const note of reconciledEntries) {
-      const tmdbId = note.frontmatter.external_ids?.find((id) => id.startsWith('tmdb:'));
-      if (tmdbId) existingTmdbIds.add(tmdbId);
-    }
-
-    // 3. Generate TMDB list feeds
-    await generateFeeds(storage, tmdb, watchmode, wmIndex, cache, language, CACHE_TTL, existingTmdbIds);
-
-    // 4. Generate content-based feeds
-    await generateContentBasedFeeds(reconciledEntries, storage, tmdb, watchmode, wmIndex, cache, language, CACHE_TTL, existingTmdbIds);
-  };
-
   return {
-    onInitialize: async ({
-      storage,
-      cache,
-    }) => {
-      await run(storage, cache);
+    onInitialize: async (context) => {
+      await sync(context, config, services);
 
       intervalId = setInterval(async () => {
-        await run(storage, cache);
-      }, ms('1 day'));
+        await sync(context, config, services);
+      }, config.syncInterval);
     },
     onNoteAdded: async (note) => {
       // TODO: Reconcile new note and generate content-based feeds
