@@ -60,7 +60,10 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
   }
 
   async updateStaticNote(note: Note<WithFeeds<T>>): Promise<void> {
-    await this.cave.notes.update(note.id, note.content, note.frontmatter);
+    await this.cave.notes.update(note.id, note.content, {
+      ...note.frontmatter,
+      last_synced: new Date().toISOString(),
+    });
   }
 
   async getFeedNotes(feeds: string[], expired?: boolean): Promise<Note<WithFeeds<T>>[]> {

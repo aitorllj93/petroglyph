@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@petroglyph/augury-core": "*",
+    "@petroglyph/core": "*",
     "@segha/catalog": "catalog:",
     "@segha/tmdb": "^0.0.4",
     "@segha/watchmode": "^0.0.3",

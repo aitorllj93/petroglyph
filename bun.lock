@@ -60,6 +60,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@petroglyph/augury-core": "*",
+        "@petroglyph/core": "*",
         "@segha/catalog": "catalog:",
         "@segha/catalog-mapper-tmdb": "^0.0.2",
         "@segha/catalog-mapper-watchmode": "^0.0.2",
