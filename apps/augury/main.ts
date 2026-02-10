@@ -1,14 +1,17 @@
 import 'varlock/auto-load';
 import { ENV } from 'varlock/env';
+import z from 'zod';
 
-import { registerAdapter } from '@petroglyph/augury-core';
+import { bootstrap, registerAdapter } from '@petroglyph/augury-core';
 import createTVAdapter, { type TVAdapterData } from '@petroglyph/augury-tv';
+import { MovieSchema, TVSeriesSchema } from '@segha/catalog/es';
 
 registerAdapter<TVAdapterData>({
   caveDir: ENV.CAVE_DIR,
   storage: {
-    feedFolder: 'augury/feeds/tv',
-    staticFolder: 'augury/static',
+    feedFolder: ENV.FEEDS_FOLDER,
+    staticFolder: ENV.STATIC_FOLDER,
+    schema: z.union([MovieSchema, TVSeriesSchema]),
     discriminator: {
       or: [
         {
@@ -16,11 +19,16 @@ registerAdapter<TVAdapterData>({
             format: "[[Películas]]",
           }
         },
+        {
+          frontmatter: {
+            format: "[[Series]]",
+          }
+        }
       ]
     },
   },
 }, createTVAdapter({
-  language: 'en-US',
+  language: ENV.LANGUAGE,
   tmdb: {
     apiKey: ENV.TMDB_API_KEY,
   },
@@ -28,3 +36,11 @@ registerAdapter<TVAdapterData>({
     apiKey: ENV.WATCHMODE_API_KEY,
   },
 }));
+
+bootstrap()
+  .then(() => {
+    console.log('Augury initialized');
+  })
+  .catch((error) => {
+    console.error('Error initializing Augury', error);
+  });

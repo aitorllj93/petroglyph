@@ -7,6 +7,7 @@ export type StorageOptions<T = Record<string, unknown>> = {
   feedFolder: string;
   staticFolder: string;
   discriminator: NoteFilter<T>;
+  schema: ZodType<T>;
   ttl?: number;
 }
 
@@ -27,10 +28,9 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
 
   constructor(
     private readonly cave: ICave,
-    private readonly schema: ZodType<WithFeeds<T>>,
     private readonly options: StorageOptions<WithFeeds<T>>
   ) {
-    this.notes = this.cave.notes.typed<WithFeeds<T>>(this.schema, {
+    this.notes = this.cave.notes.typed<WithFeeds<T>>(this.options.schema, {
       parseSchema: true,
       discriminator: this.options.discriminator,
     });
@@ -135,6 +135,6 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
 
 }
 
-export const createStorage = <T = Record<string, unknown>>(cave: ICave, schema: ZodType<WithFeeds<T>>, options: StorageOptions<WithFeeds<T>>): Storage<WithFeeds<T>> => {
-  return new Storage<WithFeeds<T>>(cave, schema, options);
+export const createStorage = <T = Record<string, unknown>>(cave: ICave, options: StorageOptions<WithFeeds<T>>): Storage<WithFeeds<T>> => {
+  return new Storage<WithFeeds<T>>(cave, options);
 };
