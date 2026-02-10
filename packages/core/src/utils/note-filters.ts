@@ -54,7 +54,7 @@ function matchesSimpleFilter<T = Record<string, unknown>>(
 ): boolean {
   // Filter by path (substring match, case-insensitive)
   if (filter.path !== undefined) {
-    const notePath = note.path.toLowerCase();
+    const notePath = `${note.path.startsWith('/') ? '' : '/'}${note.path.toLowerCase()}`;
     const filterPath = filter.path.toLowerCase();
     if (!notePath.includes(filterPath)) {
       return false;
