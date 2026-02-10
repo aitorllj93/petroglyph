@@ -16,7 +16,7 @@ export type Cache = {
   delete: (key: string) => Promise<void>;
 };
 
-type Logger = {
+export type Logger = {
   debug: (message: string, ...args: unknown[]) => void;
   info: (message: string, ...args: unknown[]) => void;
   warn: (message: string, ...args: unknown[]) => void;
@@ -31,6 +31,7 @@ export type Context<T = Record<string, unknown>> = {
 }
 
 export type Adapter<T = Record<string, unknown>> = {
+  name: string;
   onInitialize?: (
     context: Context<T>
   ) => Promise<void>;

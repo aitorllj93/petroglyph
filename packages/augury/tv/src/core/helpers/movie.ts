@@ -4,7 +4,7 @@ import { mapExternalIds, mapStreamUrls } from "@segha/catalog-mapper-watchmode";
 import { TVAdapterConfig, TVAdapterContext, TVAdapterMovieNote, TVServices } from "../types";
 import { cachedFetch } from "./cache-utils";
 import { createFeedNote } from "./shared";
-import { lookupByTmdbId, WatchModeIdIndex } from "./watchmode-id-map";
+import { lookupByTitle, lookupByTmdbId, WatchModeIdIndex } from "./watchmode-id-map";
 
 export async function getMovieMetadataByTmdbId(
   tmdbId: number,
@@ -25,7 +25,7 @@ export async function getMovieMetadataByTmdbId(
   const wmEntry = lookupByTmdbId(wmIndex, tmdbId, 'movie');
 
   if (!wmEntry) {
-    logger.debug(`[augury-tv] No WatchMode entry found for TMDB ID ${tmdbId}`);
+    logger.debug(`No WatchMode entry found for TMDB ID ${tmdbId}`);
     return createFeedNote(mapped.title, mapped);
   }
 
@@ -58,6 +58,14 @@ export async function getMovieMetadataByTitle(
   const { tmdb } = services;
   const { cacheTTL, language } = config;
 
+  const wmEntry = lookupByTitle(wmIndex, title, 'movie');
+  const tmdbId = wmEntry ? parseInt(wmEntry['TMDB ID'], 10) : undefined;
+
+  if (tmdbId) {
+    logger.debug(`Found Id mapping for movie: "${title}" with TMDB ID ${tmdbId}`);
+    return getMovieMetadataByTmdbId(tmdbId, context, config, services, wmIndex);
+  }
+
   const searchResults = await cachedFetch(
     cache,
     `tmdb:search:movie:${title}`,
@@ -66,7 +74,7 @@ export async function getMovieMetadataByTitle(
   );
 
   if (searchResults.results.length === 0) {
-    logger.debug(`[augury-tv] No TMDB results for movie: "${title}"`);
+    logger.debug(`No TMDB results for movie: "${title}"`);
     return undefined;
   }
 
@@ -87,6 +95,8 @@ export async function reconcileMovie(
   }
 
   const enrichedNote = await getMovieMetadataByTitle(title, context, config, services, wmIndex);
+
+  context.logger.debug(`Got movie metadata for "${title}": ${enrichedNote?.frontmatter.external_ids?.join(', ')}`);
 
   for (const field of Object.keys(note.frontmatter)) {
     const value = note.frontmatter[field as keyof typeof note.frontmatter];

@@ -3,9 +3,14 @@ import { LocalFileSystem } from '@petroglyph/fs/local';
 
 import { createStorage, StorageOptions } from './storage';
 import type { Adapter } from './types';
+import { createCache } from './cache';
+import { createLogger } from './logger';
 
 export * from './types';
 
+const DEFAULT_CACHE_DIR = './.cache';
+
+const coreLogger = createLogger('augury-core');
 const adapters: {
   config: AdapterConfig<any>;
   adapter: Adapter<any>;
@@ -13,11 +18,13 @@ const adapters: {
 
 export type AdapterConfig<TData = Record<string, unknown>> = {
   caveDir: string;
+  cacheDir?: string;
   storage: StorageOptions<TData>;
 }
 
 export const registerAdapter = <TData = Record<string, unknown>>(config: AdapterConfig<TData>, adapter: Adapter<TData>): void => {
   adapters.push({ config, adapter });
+  coreLogger.info(`Registered adapter: ${adapter.name}`);
 }
 
 export const bootstrap = async (): Promise<void> => {
@@ -25,18 +32,17 @@ export const bootstrap = async (): Promise<void> => {
     const cave = await createCave({
       fileSystem: new LocalFileSystem(config.caveDir),
     });
-    const storage = createStorage(cave, config.storage);
-    const cache = {
-      get: async <T = unknown>(key: string) => {
-        return undefined;
-      },
-      set: async <T = unknown>(key: string, value: T, ttl?: number) => {
-        return undefined;
-      },
-      delete: async (key: string) => {
-        return undefined;
-      },
-    };
-    await adapter?.onInitialize?.({ cave, storage, cache });
+    const logger = createLogger(adapter.name);
+    const storage = createStorage(cave, logger, config.storage);
+    const cache = createCache(config.cacheDir ?? DEFAULT_CACHE_DIR);
+
+    coreLogger.info(`Initializing adapter: ${adapter.name}`);
+
+    await adapter?.onInitialize?.({
+      cave,
+      storage,
+      cache,
+      logger,
+    });
   }
 }

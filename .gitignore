@@ -27,6 +27,8 @@ out/
 build
 dist
 
+# Cache
+.cache
 
 # Debug
 npm-debug.log*

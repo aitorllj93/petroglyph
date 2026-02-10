@@ -4,7 +4,7 @@ import { mapExternalIds, mapStreamUrls } from "@segha/catalog-mapper-watchmode";
 import { TVAdapterConfig, TVAdapterContext, TVAdapterSeriesNote, TVServices } from "../types";
 import { cachedFetch } from "./cache-utils";
 import { createFeedNote } from "./shared";
-import { lookupByTmdbId, WatchModeIdIndex } from "./watchmode-id-map";
+import { lookupByTitle, lookupByTmdbId, WatchModeIdIndex } from "./watchmode-id-map";
 
 export async function getSeriesMetadataByTmdbId(
   tmdbId: number,
@@ -25,7 +25,7 @@ export async function getSeriesMetadataByTmdbId(
   const wmEntry = lookupByTmdbId(wmIndex, tmdbId, 'tv');
 
   if (!wmEntry) {
-    logger.debug(`[augury-tv] No WatchMode entry found for TMDB ID ${tmdbId}`);
+    logger.debug(`No WatchMode entry found for TMDB ID ${tmdbId}`);
     return createFeedNote(mapped.title, mapped);
   }
 
@@ -58,6 +58,14 @@ export async function getSeriesMetadataByTitle(
   const { tmdb } = services;
   const { cacheTTL, language } = config;
 
+  const wmEntry = lookupByTitle(wmIndex, title, 'movie');
+  const tmdbId = wmEntry ? parseInt(wmEntry['TMDB ID'], 10) : undefined;
+
+  if (tmdbId) {
+    logger.debug(`Found Id mapping for series: "${title}" with TMDB ID ${tmdbId}`);
+    return getSeriesMetadataByTmdbId(tmdbId, context, config, services, wmIndex);
+  }
+
   const searchResults = await cachedFetch(
     cache,
     `tmdb:search:series:${title}`,
@@ -65,7 +73,7 @@ export async function getSeriesMetadataByTitle(
     cacheTTL,
   );
   if (searchResults.results.length === 0) {
-    logger.debug(`[augury-tv] No TMDB results for series: "${title}"`);
+    logger.debug(`No TMDB results for series: "${title}"`);
     return undefined;
   }
 
@@ -86,6 +94,8 @@ export async function reconcileSeries(
   }
 
   const enrichedNote = await getSeriesMetadataByTitle(title, context, config, services, wmIndex);
+
+  context.logger.debug(`Got series metadata for "${title}": ${enrichedNote?.frontmatter.external_ids?.join(', ')}`);
 
   for (const field of Object.keys(note.frontmatter)) {
     const value = note.frontmatter[field as keyof typeof note.frontmatter];

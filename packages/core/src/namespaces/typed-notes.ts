@@ -26,7 +26,7 @@ export type TypedNotesNamespaceOptions<T> = {
 export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
   constructor(
     private readonly notes: INotesNamespace,
-    private readonly schema: ZodType<T>,
+    private readonly schema?: ZodType<T>,
     private readonly options: TypedNotesNamespaceOptions<T> = {
       parseSchema: true,
     }
@@ -140,6 +140,10 @@ export class TypedNotesNamespace<T> implements ITypedNotesNamespace<T> {
     frontmatter: Record<string, unknown>,
     _notePath: string
   ): { success: true; data: T } | { success: false; error: unknown } {
+    if (!this.schema) {
+      return { success: true, data: frontmatter as T };
+    }
+
     const result = this.schema.safeParse(frontmatter);
 
     if (result.success) {

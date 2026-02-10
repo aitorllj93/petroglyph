@@ -1,13 +1,13 @@
 import type { ICave, ITypedNotesNamespace, Note, NoteFilter } from "@petroglyph/core";
 import type { ZodType } from "zod";
 
-import type { Storage as IStorage } from './types';
+import type { Storage as IStorage, Logger } from './types';
 
 export type StorageOptions<T = Record<string, unknown>> = {
   feedFolder: string;
   staticFolder: string;
   discriminator: NoteFilter<T>;
-  schema: ZodType<T>;
+  schema?: ZodType<T>;
   ttl?: number;
 }
 
@@ -28,6 +28,7 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
 
   constructor(
     private readonly cave: ICave,
+    private readonly logger: Logger,
     private readonly options: StorageOptions<WithFeeds<T>>
   ) {
     this.notes = this.cave.notes.typed<WithFeeds<T>>(this.options.schema, {
@@ -135,6 +136,10 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
 
 }
 
-export const createStorage = <T = Record<string, unknown>>(cave: ICave, options: StorageOptions<WithFeeds<T>>): Storage<WithFeeds<T>> => {
-  return new Storage<WithFeeds<T>>(cave, options);
+export const createStorage = <T = Record<string, unknown>>(
+  cave: ICave,
+  logger: Logger,
+  options: StorageOptions<WithFeeds<T>>
+): Storage<WithFeeds<T>> => {
+  return new Storage<WithFeeds<T>>(cave, logger, options);
 };

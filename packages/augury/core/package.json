@@ -34,10 +34,12 @@
   "dependencies": {
     "@petroglyph/fs": "*",
     "@petroglyph/core": "*",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "cacache": "^20.0.3"
   },
   "devDependencies": {
     "@petroglyph/typescript-config": "*",
+    "@types/cacache": "^20.0.1",
     "@types/node": "^22.13.10",
     "typescript": "latest"
   },

@@ -7,21 +7,30 @@ import { buildWatchModeIdIndex } from "./helpers/watchmode-id-map";
 import { TVAdapterConfig, TVAdapterContext, TVServices } from "./types";
 
 export async function sync(context: TVAdapterContext, config: TVAdapterConfig, services: TVServices) {
-  // 0. Build WatchMode ID index
-  const wmIndex = await buildWatchModeIdIndex(services, context, config);
+  const { logger } = context;
 
-  // 1-2. Get and reconcile static notes
-  await reconcileStaticNotes(context, config, services, wmIndex);
+  logger.info('Starting sync');
 
-  // Re-fetch after reconciliation
-  const {
-    staticNotes,
-    tmdbIds,
-  } = await getExistingEntries(context);
+  try {
+    // 0. Build WatchMode ID index
+    const wmIndex = await buildWatchModeIdIndex(context, config, services);
 
-  // 3. Generate TMDB list feeds
-  await generateFeeds(context, config, services, wmIndex, tmdbIds);
+    // 1-2. Get and reconcile static notes
+    await reconcileStaticNotes(context, config, services, wmIndex);
 
-  // 4. Generate content-based feeds
-  await generateContentBasedFeeds(staticNotes, context, config, services, wmIndex, tmdbIds);
+    // Re-fetch after reconciliation
+    const { staticNotes, tmdbIds } = await getExistingEntries(context);
+
+    // 3. Generate TMDB list feeds
+    await generateFeeds(context, config, services, wmIndex, tmdbIds);
+
+    // 4. Generate content-based feeds
+    await generateContentBasedFeeds(staticNotes, context, config, services, wmIndex, tmdbIds);
+
+    logger.info('Sync completed');
+  } catch (error) {
+    logger.error('Sync failed', error as Error);
+  }
+
+  logger.info('Sync completed');
 };

@@ -29,6 +29,7 @@ const createTVAdapter: CreateAdapterFn<TVAdapterConfigInput, TVAdapterData> = (
   let intervalId: NodeJS.Timeout | null = null;
 
   return {
+    name: 'augury-tv',
     onInitialize: async (context) => {
       await sync(context, config, services);
 

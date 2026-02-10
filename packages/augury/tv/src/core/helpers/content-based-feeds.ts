@@ -28,6 +28,8 @@ async function generateMovieSimilarFeed(
     config.cacheTTL,
   );
 
+  context.logger.info(`Got similar movies for: ${note.name}`);
+
   for (const item of similar.results) {
     const tmdbKey = `tmdb:${item.id}`;
 
@@ -42,10 +44,11 @@ async function generateMovieSimilarFeed(
       }
 
       note.frontmatter.feeds = [feedName];
-
       await storage.addFeedNote(note);
+
+      context.logger.info(`Added similar movie note: ${note.name} to ${feedName} feed`);
     } catch (error) {
-      console.warn(`[augury-tv] Failed to enrich similar movie ${item.id}:`, error);
+      context.logger.error(`Failed to add similar movie note: ${note.name} to ${feedName} feed:`, error as Error);
     }
   }
 }
@@ -72,6 +75,8 @@ async function generateSeriesSimilarFeed(
     config.cacheTTL,
   );
 
+  context.logger.info(`Got similar series for: ${note.name}`);
+
   for (const item of similar.results) {
     const tmdbKey = `tmdb:${item.id}`;
 
@@ -86,10 +91,11 @@ async function generateSeriesSimilarFeed(
       }
 
       note.frontmatter.feeds = [feedName];
-
       await storage.addFeedNote(note);
+
+      context.logger.info(`Added similar series note: ${note.name} to ${feedName} feed`);
     } catch (error) {
-      console.warn(`[augury-tv] Failed to enrich similar series ${item.id}:`, error);
+      context.logger.error(`Failed to add similar series note: ${note.name} to ${feedName} feed:`, error as Error);
     }
   }
 }
@@ -103,10 +109,11 @@ async function generateContentBasedFeed(
   existingTmdbIds: Set<string>,
 ): Promise<void> {
   const tmdbId = getTmdbId(note);
-
   if (!tmdbId) {
     return;
   }
+
+  context.logger.info(`Generating notes-based feed for: ${note.name}`);
 
   try {
     if (isMovieNote(note)) {
@@ -115,7 +122,7 @@ async function generateContentBasedFeed(
       await generateSeriesSimilarFeed(note, context, config, services, wmIndex, existingTmdbIds);
     }
   } catch (error) {
-    console.warn(`[augury-tv] Failed to generate content-based feed for "${note.name}":`, error);
+    context.logger.error(`Failed to generate content-based feed for "${note.name}":`, error as Error);
   }
 }
 
@@ -131,7 +138,11 @@ export async function generateContentBasedFeeds(
     return;
   }
 
+  context.logger.info('Generating notes-based feeds');
+
   for (const note of vaultEntries) {
     await generateContentBasedFeed(note, context, config, services, wmIndex, existingTmdbIds);
   }
+
+  context.logger.info('Finished generating notes-based feeds');
 }

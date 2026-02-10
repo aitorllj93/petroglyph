@@ -10,10 +10,12 @@ function buildKey(tmdbType: string, tmdbId: string): string {
 }
 
 export async function buildWatchModeIdIndex(
-  services: TVServices,
   context: TVAdapterContext,
   config: TVAdapterConfig,
+  services: TVServices,
 ): Promise<WatchModeIdIndex> {
+  context.logger.info('Building WatchMode ID index');
+
   const entries = await cachedFetch(
     context.cache,
     'watchmode:id_map',
@@ -29,6 +31,8 @@ export async function buildWatchModeIdIndex(
     }
   }
 
+  context.logger.info(`Built WatchMode ID index with ${index.size} entries`);
+
   return index;
 }
 
@@ -39,4 +43,12 @@ export function lookupByTmdbId(
 ): IdMappingEntry | undefined {
   const tmdbType = type === 'movie' ? 'movie' : 'tv_series';
   return index.get(buildKey(tmdbType, String(tmdbId)));
+}
+
+export function lookupByTitle(
+  index: WatchModeIdIndex,
+  title: string,
+  type: 'movie' | 'tv',
+): IdMappingEntry | undefined {
+  return Array.from(index.values()).find((entry) => entry.Title === title);
 }

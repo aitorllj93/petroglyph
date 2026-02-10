@@ -542,7 +542,7 @@ export interface INotesNamespace {
    * Get a typed notes namespace with schema validation
    * @param schema - Zod schema for frontmatter validation
    */
-  typed<T>(schema: ZodType<T>, options?: TypedNotesNamespaceOptions<T>): ITypedNotesNamespace<T>;
+  typed<T>(schema?: ZodType<T>, options?: TypedNotesNamespaceOptions<T>): ITypedNotesNamespace<T>;
 }
 
 // ============================================

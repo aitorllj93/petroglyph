@@ -21,7 +21,7 @@ export class WatchModeClient {
   }
 
   async getTitleIdMap(): Promise<IdMapping> {
-    return this.request<IdMapping>(this.datasetsBaseUrl + '/title_id_map.csv', {}, 'csv');
+    return this.request<IdMapping>('/title_id_map.csv', {}, 'csv');
   }
 
   async getStreamingServices(regions?: string[], types?: string[]): Promise<StreamingSources> {
@@ -42,7 +42,7 @@ export class WatchModeClient {
     params: TQ = {} as TQ,
     format: 'json' | 'csv' = 'json'
   ): Promise<T> {
-    const url = new URL(`${this.baseUrl}${endpoint}`);
+    const url = new URL(`${format === 'json' ? this.baseUrl : this.datasetsBaseUrl}${endpoint}`);
 
     url.searchParams.append('api_key', this.apiKey);
 
@@ -62,13 +62,14 @@ export class WatchModeClient {
 
       if (!response.ok) {
         const errorData: WatchModeError = await response.json().catch(() => ({
+          url: url.toString(),
           status_code: response.status,
           status_message: response.statusText,
           success: false as const,
         }));
 
         throw new WatchModeAPIError(
-          errorData.status_message || 'An error occurred',
+          errorData.status_message || `An error occurred`,
           errorData.status_code,
           errorData
         );

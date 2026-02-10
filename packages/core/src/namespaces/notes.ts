@@ -358,7 +358,7 @@ export class NotesNamespace implements INotesNamespace {
    * Get a typed notes namespace
    */
   typed<T>(
-    schema: ZodType<T>,
+    schema?: ZodType<T>,
     options?: TypedNotesNamespaceOptions<T>
   ): ITypedNotesNamespace<T> {
     return new TypedNotesNamespace<T>(this, schema, options);

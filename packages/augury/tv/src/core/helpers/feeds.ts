@@ -16,12 +16,18 @@ export async function generateFeeds(
 ): Promise<void> {
   const { cache, storage } = context;
 
+  context.logger.info('Generating TMDB list feeds');
+
   await storage.cleanupFeeds(FEED_NAMES);
+
+  context.logger.info('Cleaned up existing TMDB list feeds');
 
   for (const feedDef of FEED_DEFINITIONS) {
     if (!config.feeds.includes(feedDef.name)) {
       continue;
     }
+
+    context.logger.info(`Generating TMDB list feed: ${feedDef.name}`);
 
     const response = await cachedFetch(
       cache,
@@ -29,6 +35,8 @@ export async function generateFeeds(
       () => feedDef.fetcher(services, config.language),
       config.cacheTTL,
     );
+
+    context.logger.info(`Got TMDB list feed data: ${feedDef.name}`);
 
     const createMediaNote = feedDef.type === 'movie' ?
       (tmdbId: number) => getMovieMetadataByTmdbId(tmdbId, context, config, services, wmIndex) :
@@ -43,14 +51,21 @@ export async function generateFeeds(
 
       try {
         const note = await createMediaNote(item.id);
-
-        if (note) {
-          note.frontmatter.feeds = [feedDef.name];
-          await storage.addFeedNote(note);
+        if (!note) {
+          continue;
         }
+
+        note.frontmatter.feeds = [feedDef.name];
+        await storage.addFeedNote(note);
+
+        context.logger.info(`Added media note: ${note.name} to ${feedDef.name} feed`);
       } catch (error) {
-        console.warn(`[augury-tv] Failed to process feed item ${item.id} for "${feedDef.name}":`, error);
+        context.logger.error(`Failed to process feed item ${item.id} for "${feedDef.name}":`, error as Error);
       }
     }
+
+    context.logger.info(`Finished generating TMDB list feed: ${feedDef.name}`);
   }
+
+  context.logger.info('Finished generating TMDB list feeds');
 }

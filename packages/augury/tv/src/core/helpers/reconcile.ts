@@ -19,6 +19,8 @@ export async function reconcileStaticNote(
 
   const title = note.frontmatter.title ?? note.name;
 
+  context.logger.debug(`Reconciling static note: "${title}"`);
+
   if (!title) {
     return;
   }
@@ -34,8 +36,10 @@ export async function reconcileStaticNote(
     if (noteToReconcile) {
       await storage.updateStaticNote(noteToReconcile);
     }
+
+    context.logger.debug(`Reconciled static note: "${title} with external IDs: ${noteToReconcile?.frontmatter.external_ids?.join(', ')}"`);
   } catch (error) {
-    console.warn(`[augury-tv] Failed to reconcile "${title}":`, error);
+    context.logger.error(`Failed to reconcile "${title}":`, error as Error);
   }
 }
 
@@ -46,7 +50,9 @@ export async function reconcileStaticNotes(
   wmIndex: WatchModeIdIndex,
 ): Promise<void> {
   const vaultEntries = await context.storage.getStaticNotes();
+  context.logger.info(`Reconciling ${vaultEntries.length} static notes`);
   for (const note of vaultEntries) {
     await reconcileStaticNote(note, context, config, services, wmIndex);
   }
+  context.logger.info('Finished reconciling static notes', vaultEntries.length);
 }
