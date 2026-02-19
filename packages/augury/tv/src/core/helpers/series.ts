@@ -6,8 +6,13 @@ import { cachedFetch } from "./cache-utils";
 import { createFeedNote } from "./shared";
 import { lookupByTitle, lookupByTmdbId, WatchModeIdIndex } from "./watchmode-id-map";
 
+type MetadataOptions = {
+  streamingSources: boolean;
+}
+
 export async function getSeriesMetadataByTmdbId(
   tmdbId: number,
+  options: MetadataOptions = { streamingSources: true },
   { cache, logger }: TVAdapterContext,
   { cacheTTL, language }: TVAdapterConfig,
   { tmdb, watchmode }: TVServices,
@@ -21,6 +26,7 @@ export async function getSeriesMetadataByTmdbId(
   );
 
   const mapped = mapSerie(details);
+  (mapped as any).cssclasses = ['w-full'];
 
   const wmEntry = lookupByTmdbId(wmIndex, tmdbId, 'tv');
 
@@ -34,21 +40,69 @@ export async function getSeriesMetadataByTmdbId(
     ...(new Set([...(mapped.external_ids ?? []), ...wmExternalIds])),
   ];
 
-  const sources = await cachedFetch(
-    cache,
-    `watchmode:sources:${wmEntry['Watchmode ID']}`,
-    () => watchmode.getTitleStreamingSources(wmEntry['Watchmode ID']),
-    cacheTTL,
-  );
+  if (options.streamingSources) {
+    try {
+      const sources = await cachedFetch(
+        cache,
+        `watchmode:sources:${wmEntry['Watchmode ID']}`,
+        () => watchmode.getTitleStreamingSources(wmEntry['Watchmode ID']),
+        // 7 days cache TTL
+        7 * 24 * 60 * 60 * 1000,
+      );
 
-  const streamUrls = mapStreamUrls(sources);
-  Object.assign(mapped, streamUrls);
+      const region = language.split('-')[1] ?? 'US';
+
+      const streamUrls = mapStreamUrls(sources, { region });
+
+      Object.assign(mapped, streamUrls);
+    } catch {
+      logger.debug(`Error getting streaming sources for TMDB ID ${tmdbId}: "${mapped.title}"`);
+    }
+  }
 
   return createFeedNote(mapped.title, mapped);
 }
 
+export async function searchSeriesMetadata(
+  title: string,
+  options: MetadataOptions = { streamingSources: true },
+  context: TVAdapterContext,
+  config: TVAdapterConfig,
+  services: TVServices,
+  wmIndex: WatchModeIdIndex,
+): Promise<TVAdapterSeriesNote[]> {
+  const { cache, logger } = context;
+  const { tmdb } = services;
+  const { cacheTTL, language } = config;
+
+  const searchResponse = await cachedFetch(
+    cache,
+    `tmdb:search:series:${title}`,
+    () => tmdb.searchSeries({ query: title, language }),
+    cacheTTL,
+  );
+
+  if (searchResponse.results.length === 0) {
+    logger.debug(`No TMDB results for series: "${title}"`);
+    return [];
+  }
+
+  const results: TVAdapterSeriesNote[] = [];
+
+  for (const result of searchResponse.results) {
+    const tvSeries = await getSeriesMetadataByTmdbId(result.id, options, context, config, services, wmIndex);
+
+    if (tvSeries) {
+      results.push(tvSeries);
+    }
+  }
+
+  return results;
+}
+
 export async function getSeriesMetadataByTitle(
   title: string,
+  options: MetadataOptions = { streamingSources: true },
   context: TVAdapterContext,
   config: TVAdapterConfig,
   services: TVServices,
@@ -63,7 +117,11 @@ export async function getSeriesMetadataByTitle(
 
   if (tmdbId) {
     logger.debug(`Found Id mapping for series: "${title}" with TMDB ID ${tmdbId}`);
-    return getSeriesMetadataByTmdbId(tmdbId, context, config, services, wmIndex);
+    try {
+      return await getSeriesMetadataByTmdbId(tmdbId, options, context, config, services, wmIndex);
+    } catch {
+      logger.debug(`Error getting series metadata by TMDB ID ${tmdbId}: "${title}"`);
+    }
   }
 
   const searchResults = await cachedFetch(
@@ -77,7 +135,7 @@ export async function getSeriesMetadataByTitle(
     return undefined;
   }
 
-  return getSeriesMetadataByTmdbId(searchResults.results[0]!.id, context, config, services, wmIndex);
+  return getSeriesMetadataByTmdbId(searchResults.results[0]!.id, options, context, config, services, wmIndex);
 }
 
 export async function reconcileSeries(
@@ -93,7 +151,7 @@ export async function reconcileSeries(
     throw new Error('Title is required');
   }
 
-  const enrichedNote = await getSeriesMetadataByTitle(title, context, config, services, wmIndex);
+  const enrichedNote = await getSeriesMetadataByTitle(title, { streamingSources: true }, context, config, services, wmIndex);
 
   context.logger.debug(`Got series metadata for "${title}": ${enrichedNote?.frontmatter.external_ids?.join(', ')}`);
 

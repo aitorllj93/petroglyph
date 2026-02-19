@@ -1,10 +1,16 @@
 {
   "name": "augury",
+  "description": "Feed/Recommendations system for the Petroglyph Framework.",
   "version": "0.2.0",
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun run main.ts"
+    "dev:cli": "bun run cli/main.ts",
+    "build": "bun build cli/main.ts --outdir dist/cli --target node",
+    "prepublishOnly": "bun run build"
+  },
+  "bin": {
+    "augury": "dist/cli/main.js"
   },
   "devDependencies": {
     "@petroglyph/augury-core": "*",
@@ -14,6 +20,7 @@
     "typescript": "latest"
   },
   "dependencies": {
+    "commander": "^14.0.3",
     "varlock": "^0.1.3",
     "zod": "^4.2.1"
   }

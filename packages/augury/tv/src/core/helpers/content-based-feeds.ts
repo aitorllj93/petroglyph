@@ -21,6 +21,10 @@ async function generateMovieSimilarFeed(
     return;
   }
 
+  await storage.cleanupFeeds([feedName]);
+
+  context.logger.info(`Cleaned up existing similar movie notes for: ${note.name}`);
+
   const similar = await cachedFetch(
     cache,
     `tmdb:movie:similar:${tmdbId}`,
@@ -38,7 +42,7 @@ async function generateMovieSimilarFeed(
     }
 
     try {
-      const note = await getMovieMetadataByTmdbId(item.id, context, config, services, wmIndex);
+      const note = await getMovieMetadataByTmdbId(item.id, { streamingSources: false }, context, config, services, wmIndex);
       if (!note) {
         continue;
       }
@@ -68,6 +72,10 @@ async function generateSeriesSimilarFeed(
     return;
   }
 
+  await storage.cleanupFeeds([feedName]);
+
+  context.logger.info(`Cleaned up existing similar series notes for: ${note.name}`);
+
   const similar = await cachedFetch(
     cache,
     `tmdb:series:similar:${tmdbId}`,
@@ -85,7 +93,7 @@ async function generateSeriesSimilarFeed(
     }
 
     try {
-      const note = await getSeriesMetadataByTmdbId(item.id, context, config, services, wmIndex);
+      const note = await getSeriesMetadataByTmdbId(item.id, { streamingSources: false }, context, config, services, wmIndex);
       if (!note) {
         continue;
       }

@@ -14,6 +14,74 @@ import type {
 
 import { TMDBError, TMDBAPIError } from './error';
 
+const WATCH_PROVIDERS = {
+  NETFLIX: 8,
+  DISNEY_PLUS: 337,
+  APPLE_TV: 350,
+  PRIME_VIDEO: 119,
+  FILMIN: 63,
+  ATRES_PLAYER: 62,
+  HBO_MAX: 1899,
+  YOUTUBE_PREMIUM: 188,
+  RTVE: 541,
+  PLEX: 538,
+  CRUNCHYROLL: 283,
+}
+
+const RELEASE_TYPES = {
+  PREMIERE: '1',
+  LIMITED_THEATRICAL: '2',
+  THEATRICAL: '3',
+  DIGITAL: '4',
+  PHYSICAL: '5',
+  TV: '6',
+}
+
+const MONETIZATION_TYPES = {
+  FLATRATE: 'flatrate',
+  FREE: 'free',
+  ADS: 'ads',
+  RENT: 'rent',
+  BUY: 'buy',
+}
+
+const POPULARITY_DESC = 'popularity.desc';
+const VOTE_AVERAGE_DESC = 'vote_average.desc';
+const VOTE_COUNT_GTE = 200;
+const WITHOUT_GENRES = '99,10755';
+
+const DEFAULT_LANGUAGE = 'en-US';
+const DEFAULT_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const DEFAULT_MONETIZATION_TYPES = [
+  MONETIZATION_TYPES.FLATRATE,
+  MONETIZATION_TYPES.FREE,
+  MONETIZATION_TYPES.ADS
+].join('|');
+const DEFAULT_RELEASE_TYPES = [
+  RELEASE_TYPES.LIMITED_THEATRICAL,
+  RELEASE_TYPES.THEATRICAL,
+  RELEASE_TYPES.DIGITAL
+].join('|');
+const DEFAULT_WATCH_PROVIDERS = [
+  WATCH_PROVIDERS.PRIME_VIDEO,
+  WATCH_PROVIDERS.NETFLIX,
+  WATCH_PROVIDERS.APPLE_TV,
+  WATCH_PROVIDERS.HBO_MAX,
+  WATCH_PROVIDERS.ATRES_PLAYER,
+  WATCH_PROVIDERS.YOUTUBE_PREMIUM,
+  WATCH_PROVIDERS.RTVE,
+].join('|');
+
+type WatchProvidersResponse = {
+  results: {
+    display_priorities: Record<string, number>;
+    display_priority: number;
+    logo_path: string | null;
+    provider_id: number;
+    provider_name: string;
+  }[]
+};
+
 export class TMDBClient {
   private apiKey: string;
   private baseUrl: Spec['baseUrl'] = 'https://api.themoviedb.org/3';
@@ -27,31 +95,126 @@ export class TMDBClient {
     }
   }
 
-  async getNowPlayingMovies(params: PaginationParams = {}): Promise<MoviesResponse> {
-    return this.request<MoviesResponse>('/movie/now_playing', {
-      page: params.page,
-      language: params.language,
+  async getMovieWatchProviders({
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<WatchProvidersResponse> {
+    const watch_region = language.split('-')[1] ?? 'US';
+
+    return this.request<WatchProvidersResponse>(`/watch/providers/movie`, {
+      language,
+      watch_region,
     });
   }
 
-  async getPopularMovies(params: PaginationParams = {}): Promise<MoviesResponse> {
-    return this.request<MoviesResponse>('/movie/popular', {
-      page: params.page,
-      language: params.language,
+  async getNowPlayingMovies({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<MoviesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const watch_region = language.split('-')[1] ?? 'US';
+    const formatter = new Intl.DateTimeFormat(language, {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    const endOfCurrentWeek = formatter.format(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    const previous30days = formatter.format(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<MoviesResponse>('/discover/movie', {
+      page,
+      language,
+      include_video: false,
+      sort_by: POPULARITY_DESC,
+      with_release_type: DEFAULT_RELEASE_TYPES,
+      'release_date.gte': previous30days,
+      'release_date.lte': endOfCurrentWeek,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
     });
   }
 
-  async getTopRatedMovies(params: PaginationParams = {}): Promise<MoviesResponse> {
-    return this.request<MoviesResponse>('/movie/top_rated', {
-      page: params.page,
-      language: params.language,
+  async getPopularMovies({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<MoviesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<MoviesResponse>('/discover/movie', {
+      page,
+      language,
+      include_video: false,
+      sort_by: POPULARITY_DESC,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
     });
   }
 
-  async getUpcomingMovies(params: PaginationParams = {}): Promise<MoviesResponse> {
-    return this.request<MoviesResponse>('/movie/upcoming', {
-      page: params.page,
-      language: params.language,
+  async getTopRatedMovies({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<MoviesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<MoviesResponse>('/discover/movie', {
+      page,
+      language,
+      include_video: false,
+      sort_by: VOTE_AVERAGE_DESC,
+      'vote_count.gte': VOTE_COUNT_GTE,
+      timezone,
+      region: watch_region,
+      without_genres: WITHOUT_GENRES,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
+    });
+  }
+
+  async getUpcomingMovies({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<MoviesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const formatter = new Intl.DateTimeFormat(language, {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    const today = formatter.format(new Date());
+    const next3months = formatter.format(new Date(Date.now() + 3 * 30 * 24 * 60 * 60 * 1000));
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<MoviesResponse>('/discover/movie', {
+      page,
+      language,
+      include_video: false,
+      sort_by: POPULARITY_DESC,
+      with_release_type: DEFAULT_RELEASE_TYPES,
+      'release_date.gte': today,
+      'release_date.lte': next3months,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      // with_watch_providers,
     });
   }
 
@@ -101,31 +264,106 @@ export class TMDBClient {
     });
   }
 
-  async getAiringTodaySeries(params: PaginationParams = {}): Promise<SeriesResponse> {
-    return this.request<SeriesResponse>('/tv/airing_today', {
-      page: params.page,
-      language: params.language,
+  async getAiringTodaySeries({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<SeriesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const today = new Intl.DateTimeFormat(language, {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<SeriesResponse>('/discover/tv', {
+      page,
+      language,
+      sort_by: POPULARITY_DESC,
+      'air_date.gte': today,
+      'air_date.lte': today,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
     });
   }
 
-  async getOnTheAirSeries(params: PaginationParams = {}): Promise<SeriesResponse> {
-    return this.request<SeriesResponse>('/tv/on_the_air', {
-      page: params.page,
-      language: params.language,
+  async getOnTheAirSeries({
+    page = 1,
+    language = 'en-US',
+  }: PaginationParams = {}): Promise<SeriesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const formatter = new Intl.DateTimeFormat(language, {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    const today = formatter.format(new Date());
+    const in7Days = formatter.format(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<SeriesResponse>('/discover/tv', {
+      page,
+      language,
+      sort_by: POPULARITY_DESC,
+      'air_date.gte': today,
+      'air_date.lte': in7Days,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
     });
   }
 
-  async getPopularSeries(params: PaginationParams = {}): Promise<SeriesResponse> {
-    return this.request<SeriesResponse>('/tv/popular', {
-      page: params.page,
-      language: params.language,
+  async getPopularSeries({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<SeriesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<SeriesResponse>('/discover/tv', {
+      page,
+      language,
+      sort_by: POPULARITY_DESC,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
     });
   }
 
-  async getTopRatedSeries(params: PaginationParams = {}): Promise<SeriesResponse> {
-    return this.request<SeriesResponse>('/tv/top_rated', {
-      page: params.page,
-      language: params.language,
+  async getTopRatedSeries({
+    page = 1,
+    language = DEFAULT_LANGUAGE,
+  }: PaginationParams = {}): Promise<SeriesResponse> {
+    const timezone = DEFAULT_TIMEZONE;
+    const watch_region = language.split('-')[1] ?? 'US';
+    const with_watch_monetization_types = DEFAULT_MONETIZATION_TYPES;
+    const with_watch_providers = DEFAULT_WATCH_PROVIDERS;
+
+    return this.request<SeriesResponse>('/discover/tv', {
+      page,
+      language,
+      sort_by: VOTE_AVERAGE_DESC,
+      'vote_count.gte': VOTE_COUNT_GTE,
+      region: watch_region,
+      timezone,
+      watch_region,
+      with_watch_monetization_types,
+      with_watch_providers,
     });
   }
 
@@ -170,6 +408,11 @@ export class TMDBClient {
     const url = new URL(`${this.baseUrl}${endpoint}`);
 
     url.searchParams.append('api_key', this.apiKey);
+
+    // TODO: Move to PaginationParams
+    if (params.language && typeof params.language === 'string') {
+      params.region = params.language?.split('-')[1] ?? 'US';
+    }
 
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) {

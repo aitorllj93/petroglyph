@@ -2,12 +2,14 @@ import type { ICave, Note } from '@petroglyph/core';
 
 export type Storage<T = Record<string, unknown>> = {
   getStaticNotes: () => Promise<Note<T>[]>;
+  addStaticNote: (note: Note<T>) => Promise<void>;
   updateStaticNote: (note: Note<T>) => Promise<void>;
   getFeedNotes: (feeds?: string[], expired?: boolean) => Promise<Note<T>[]>;
   addFeedNote: (note: Note<T>) => Promise<void>;
-  removeFeedNote: (note: Note<T>) => Promise<void>;
   updateFeedNote: (note: Note<T>) => Promise<void>;
+  removeFeedNote: (note: Note<T>) => Promise<void>;
   cleanupFeeds: (feeds: string[]) => Promise<void>;
+  cleanupDanglingFeeds: () => Promise<void>;
 }
 
 export type Cache = {

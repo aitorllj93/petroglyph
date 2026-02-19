@@ -40,3 +40,9 @@ export type TVServices = {
   tmdb: TMDBClient;
   watchmode: WatchModeClient;
 }
+
+export type TvAdapterClient = {
+  discover(watch?: boolean): Promise<void>;
+  search(term: string, addToVault?: boolean): Promise<void>;
+  destroy(): Promise<void>;
+}

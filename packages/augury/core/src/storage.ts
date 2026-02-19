@@ -11,11 +11,15 @@ export type StorageOptions<T = Record<string, unknown>> = {
   ttl?: number;
 }
 
+export type LoggerOptions = {
+  verbose?: boolean;
+}
+
 type WithSync<T> = T & {
   last_synced?: string;
 };
 
-type WithFeeds<T> = T & WithSync<T> & {
+export type WithFeeds<T> = T & WithSync<T> & {
   feeds?: string[];
 };
 
@@ -60,8 +64,19 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
     return notes;
   }
 
+  async addStaticNote(note: Note<WithFeeds<T>>): Promise<void> {
+    const id = this.getStaticNoteId(note);
+
+    await this.cave.notes.create(id, note.content, {
+      ...note.frontmatter,
+      last_synced: new Date().toISOString(),
+    });
+  }
+
   async updateStaticNote(note: Note<WithFeeds<T>>): Promise<void> {
-    await this.cave.notes.update(note.id, note.content, {
+    const id = this.getStaticNoteId(note);
+
+    await this.cave.notes.update(id, note.content, {
       ...note.frontmatter,
       last_synced: new Date().toISOString(),
     });
@@ -85,34 +100,37 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
   }
 
   async addFeedNote(note: Note<WithFeeds<T>>): Promise<void> {
-    const existingNote = await this.notes.get(note.id);
+    const id = this.getFeedNoteId(note);
+    const existingNote = await this.notes.get(id).catch(() => undefined);
 
     if (existingNote) {
       const feeds = [...(existingNote.frontmatter.feeds ?? []), ...(note.frontmatter.feeds ?? [])];
-      await this.cave.notes.update(note.id, note.content, {
+      await this.cave.notes.update(id, note.content, {
         ...existingNote.frontmatter,
         ...note.frontmatter,
         feeds,
         last_synced: new Date().toISOString(),
       });
+      return;
     }
 
-    await this.cave.notes.create(note.id, note.content, note.frontmatter);
+    await this.cave.notes.create(id, note.content, note.frontmatter);
   }
 
   async removeFeedNote(note: Note<WithFeeds<T>>): Promise<void> {
-    const existingNote = await this.notes.get(note.id);
+    const id = this.getFeedNoteId(note);
+    const existingNote = await this.notes.get(id);
 
     if (!existingNote) {
       return;
     }
 
-    const shouldDeleteNote = note.frontmatter.feeds && note.frontmatter.feeds?.length > 0;
+    const shouldDeleteNote = note.frontmatter.feeds && note.frontmatter.feeds?.length === 0;
 
     if (shouldDeleteNote) {
-      await this.cave.notes.delete(note.id);
+      await this.cave.notes.delete(id);
     } else {
-      await this.cave.notes.update(note.id, note.content, {
+      await this.cave.notes.update(id, note.content, {
         ...note.frontmatter,
         last_synced: new Date().toISOString(),
       });
@@ -133,7 +151,28 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
     }
   }
 
+  async cleanupDanglingFeeds(): Promise<void> {
+    const notes = await this.getFeedNotes();
+    for (const note of notes) {
+      if (note.frontmatter.feeds && note.frontmatter.feeds?.length === 0) {
+        await this.removeFeedNote(note);
+      }
+    }
+  }
 
+  private getFeedNoteId(note: Note<WithFeeds<T>>): string {
+    const feedFolderWithoutLeadingSlash = this.options.feedFolder.replace(/^\//, '');
+    return note.id.startsWith(feedFolderWithoutLeadingSlash) ?
+      note.id :
+      `${feedFolderWithoutLeadingSlash}/${note.id}`;
+  }
+
+  private getStaticNoteId(note: Note<WithFeeds<T>>): string {
+    const staticFolderWithoutLeadingSlash = this.options.staticFolder.replace(/^\//, '');
+    return note.id.startsWith(staticFolderWithoutLeadingSlash) ?
+      note.id :
+      `${staticFolderWithoutLeadingSlash}/${note.id}`;
+  }
 }
 
 export const createStorage = <T = Record<string, unknown>>(

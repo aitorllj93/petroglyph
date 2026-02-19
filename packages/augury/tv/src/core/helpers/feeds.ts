@@ -29,7 +29,9 @@ export async function generateFeeds(
 
     context.logger.info(`Generating TMDB list feed: ${feedDef.name}`);
 
-    const response = await cachedFetch(
+    const response = await feedDef.fetcher(services, config.language);
+
+    await cachedFetch(
       cache,
       `tmdb:feed:${feedDef.name}`,
       () => feedDef.fetcher(services, config.language),
@@ -39,8 +41,8 @@ export async function generateFeeds(
     context.logger.info(`Got TMDB list feed data: ${feedDef.name}`);
 
     const createMediaNote = feedDef.type === 'movie' ?
-      (tmdbId: number) => getMovieMetadataByTmdbId(tmdbId, context, config, services, wmIndex) :
-      (tmdbId: number) => getSeriesMetadataByTmdbId(tmdbId, context, config, services, wmIndex);
+      (tmdbId: number) => getMovieMetadataByTmdbId(tmdbId, { streamingSources: false }, context, config, services, wmIndex) :
+      (tmdbId: number) => getSeriesMetadataByTmdbId(tmdbId, { streamingSources: false }, context, config, services, wmIndex);
 
     for (const item of response.results) {
       const tmdbKey = `tmdb:${item.id}`;

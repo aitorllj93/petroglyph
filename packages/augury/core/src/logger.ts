@@ -1,13 +1,15 @@
 import type { Logger } from './types';
 
-export const createLogger = (namespace: string): Logger => {
+export const createLogger = (namespace: string, verbose?: boolean): Logger => {
   if (!namespace) {
     return console;
   }
 
   return {
     debug: (message: string, ...args: unknown[]) => {
-      console.debug(`[${namespace}] ${message}`, ...args);
+      if (verbose) {
+        console.debug(`[${namespace}] ${message}`, ...args);
+      }
     },
     info: (message: string, ...args: unknown[]) => {
       console.info(`[${namespace}] ${message}`, ...args);

@@ -36,10 +36,10 @@
     "@petroglyph/augury-core": "*",
     "@petroglyph/core": "*",
     "@segha/catalog": "catalog:",
-    "@segha/tmdb": "^0.0.4",
-    "@segha/watchmode": "^0.0.3",
-    "@segha/catalog-mapper-tmdb": "^0.0.2",
-    "@segha/catalog-mapper-watchmode": "^0.0.2",
+    "@segha/tmdb": "^0.0.5",
+    "@segha/watchmode": "^0.0.4",
+    "@segha/catalog-mapper-tmdb": "^0.0.4",
+    "@segha/catalog-mapper-watchmode": "^0.0.3",
     "ms": "^2.1.3"
   },
   "devDependencies": {

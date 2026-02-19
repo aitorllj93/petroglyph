@@ -6,12 +6,15 @@ import { buildWatchModeIdIndex } from "./helpers/watchmode-id-map";
 
 import { TVAdapterConfig, TVAdapterContext, TVServices } from "./types";
 
-export async function sync(context: TVAdapterContext, config: TVAdapterConfig, services: TVServices) {
+export async function discover(context: TVAdapterContext, config: TVAdapterConfig, services: TVServices) {
   const { logger } = context;
 
   logger.info('Starting sync');
 
   try {
+    // 0. Cleanup dangling feeds
+    await context.storage.cleanupDanglingFeeds();
+
     // 0. Build WatchMode ID index
     const wmIndex = await buildWatchModeIdIndex(context, config, services);
 

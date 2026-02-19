@@ -1,8 +1,8 @@
 import { createCave } from '@petroglyph/core';
 import { LocalFileSystem } from '@petroglyph/fs/local';
 
-import { createStorage, StorageOptions } from './storage';
-import type { Adapter } from './types';
+import { createStorage, LoggerOptions, StorageOptions, WithFeeds } from './storage';
+import type { Adapter, Context } from './types';
 import { createCache } from './cache';
 import { createLogger } from './logger';
 
@@ -20,11 +20,32 @@ export type AdapterConfig<TData = Record<string, unknown>> = {
   caveDir: string;
   cacheDir?: string;
   storage: StorageOptions<TData>;
+  logger?: LoggerOptions;
 }
 
 export const registerAdapter = <TData = Record<string, unknown>>(config: AdapterConfig<TData>, adapter: Adapter<TData>): void => {
   adapters.push({ config, adapter });
   coreLogger.info(`Registered adapter: ${adapter.name}`);
+}
+
+export const createContext = async <T = Record<string, unknown>>(
+  name: string,
+  config: AdapterConfig<WithFeeds<T>>
+): Promise<Context<WithFeeds<T>>> => {
+  const cave = await createCave({
+    fileSystem: new LocalFileSystem(config.caveDir),
+  });
+
+  const logger = createLogger(name, config.logger?.verbose);
+  const storage = createStorage(cave, logger, config.storage);
+  const cache = createCache(config.cacheDir ?? DEFAULT_CACHE_DIR);
+
+  return {
+    cave,
+    storage,
+    cache,
+    logger,
+  };
 }
 
 export const bootstrap = async (): Promise<void> => {

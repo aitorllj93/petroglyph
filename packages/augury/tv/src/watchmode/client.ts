@@ -25,14 +25,14 @@ export class WatchModeClient {
   }
 
   async getStreamingServices(regions?: string[], types?: string[]): Promise<StreamingSources> {
-    return this.request<StreamingSources /*, StreamingSourcesParameters */>(this.baseUrl + '/sources', {
+    return this.request<StreamingSources /*, StreamingSourcesParameters */>('/sources', {
       regions: regions?.join(','),
       types: types?.join(','),
     });
   }
 
   async getTitleStreamingSources(titleId: string, regions?: string[]): Promise<TitleStreamingSources> {
-    return this.request<TitleStreamingSources /*, TitleStreamingSourcesParameters */>(this.baseUrl + '/title/' + titleId + '/sources', {
+    return this.request<TitleStreamingSources /*, TitleStreamingSourcesParameters */>('/title/' + titleId + '/sources', {
       regions: regions?.join(','),
     });
   }
@@ -44,7 +44,7 @@ export class WatchModeClient {
   ): Promise<T> {
     const url = new URL(`${format === 'json' ? this.baseUrl : this.datasetsBaseUrl}${endpoint}`);
 
-    url.searchParams.append('api_key', this.apiKey);
+    url.searchParams.append('apiKey', this.apiKey);
 
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) {
@@ -62,7 +62,6 @@ export class WatchModeClient {
 
       if (!response.ok) {
         const errorData: WatchModeError = await response.json().catch(() => ({
-          url: url.toString(),
           status_code: response.status,
           status_message: response.statusText,
           success: false as const,
@@ -71,7 +70,10 @@ export class WatchModeClient {
         throw new WatchModeAPIError(
           errorData.status_message || `An error occurred`,
           errorData.status_code,
-          errorData
+          {
+            ...errorData,
+            url: url.toString(),
+          } as WatchModeError
         );
       }
 
@@ -111,7 +113,7 @@ export class WatchModeClient {
       const obj: T = {} as T;
 
       for (let i = 0; i < headers.length; i++) {
-        obj[headers[i] as keyof T] = values[i] as T[keyof T];
+        obj[headers[i] as keyof T] = values[i]?.replace(/^"|"$/g, '') as T[keyof T];
       }
 
       return obj;
