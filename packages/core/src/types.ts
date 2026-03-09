@@ -233,6 +233,8 @@ export interface Note<T = Record<string, unknown>> {
   modifiedAt: Date;
   /** Extracted metadata (links, embeds, tags, headings, etc.) */
   metadata: NoteMetadata;
+  /** Whether this note is persisted in the Vault or not */
+  persisted: boolean;
 }
 
 /**

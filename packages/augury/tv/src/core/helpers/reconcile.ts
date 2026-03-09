@@ -13,9 +13,9 @@ export async function reconcileStaticNote(
   wmIndex: WatchModeIdIndex,
 ): Promise<void> {
   const { storage } = context;
-  if (hasExternalIds(note)) {
-    return;
-  }
+  // if (hasExternalIds(note)) {
+  //   return;
+  // }
 
   const title = note.frontmatter.title ?? note.name;
 

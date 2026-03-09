@@ -44,5 +44,6 @@ export type TVServices = {
 export type TvAdapterClient = {
   discover(watch?: boolean): Promise<void>;
   search(term: string, addToVault?: boolean): Promise<void>;
+  add(tmdbId: number, contentType: 'tv_shows' | 'movies'): Promise<void>;
   destroy(): Promise<void>;
 }

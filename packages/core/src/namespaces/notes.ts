@@ -387,6 +387,7 @@ export class NotesNamespace implements INotesNamespace {
       createdAt: stat.createdAt,
       modifiedAt: stat.modifiedAt,
       metadata,
+      persisted: true,
     };
   }
 

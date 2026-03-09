@@ -1,5 +1,6 @@
 
 
+import { add } from "./core/add";
 import { DEFAULT_CACHE_TTL, DEFAULT_FEEDS, DEFAULT_LANGUAGE, DEFAULT_SYNC_INTERVAL } from "./core/constants";
 import { discover } from './core/discover';
 import { search } from "./core/search";
@@ -43,6 +44,12 @@ export const createTvClient = (
       contentTypes?: 'tv_shows' | 'movies' | 'both',
     ) {
       return search({ term, addToVault, contentTypes }, context, config, services);
+    },
+    async add(
+      tmdbId: number,
+      contentType: 'tv_shows' | 'movies',
+    ) {
+      return add({ tmdbId, contentType }, context, config, services);
     },
     async destroy() {
       if (intervalId) {

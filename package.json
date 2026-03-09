@@ -26,7 +26,7 @@
       "packages/**/*"
     ],
     "catalog": {
-      "@segha/catalog": "^5.0.3"
+      "@segha/catalog": "^5.0.4"
     }
   }
 }

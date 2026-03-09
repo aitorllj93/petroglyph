@@ -145,13 +145,17 @@ export async function reconcileSeries(
   services: TVServices,
   wmIndex: WatchModeIdIndex,
 ): Promise<TVAdapterSeriesNote|undefined> {
+  const tmdbIdStr = note.frontmatter.external_ids?.find(id => id.startsWith('tmdb:'))?.replace('tmdb:', '');
+  const tmdbId = tmdbIdStr ? Number.parseInt(tmdbIdStr) : undefined;
   const title = note.frontmatter.title ?? note.name;
 
-  if (!title) {
+  if (!tmdbId && !title) {
     throw new Error('Title is required');
   }
 
-  const enrichedNote = await getSeriesMetadataByTitle(title, { streamingSources: true }, context, config, services, wmIndex);
+  const enrichedNote = tmdbId ?
+    await getSeriesMetadataByTmdbId(tmdbId, { streamingSources: true }, context, config, services, wmIndex) :
+    await getSeriesMetadataByTitle(title, { streamingSources: true }, context, config, services, wmIndex);
 
   context.logger.debug(`Got series metadata for "${title}": ${enrichedNote?.frontmatter.external_ids?.join(', ')}`);
 

@@ -59,5 +59,6 @@ export function createFeedNote<
     createdAt: new Date(),
     modifiedAt: new Date(),
     metadata: createEmptyMetadata(),
+    persisted: false,
   };
 }

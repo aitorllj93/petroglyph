@@ -23,6 +23,9 @@ export function getTvContext({
 }: CliContext) {
   return createContext<TVAdapterData>('augury-tv', {
     cacheDir: env.CACHE_DIR,
+    fileSystemOptions: {
+      ignore: env.CAVE_DIR_IGNORE?.split(',')
+    },
     caveDir: env.CAVE_DIR,
     storage: {
       feedFolder: env.FEEDS_FOLDER,

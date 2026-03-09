@@ -43,7 +43,7 @@ export async function search(
     if (movies.length > 0) {
       searchResults.push(...movies);
       logger.info(`🎬 Movies:`);
-      movies.map(r => logger.info(`  - ${r.id}`));
+      movies.map(r => logger.info(`  - ${r.persisted && '🗄️'} ${r.id} (${r.frontmatter.external_ids?.join(', ')})`));
     }
   }
 
@@ -61,7 +61,7 @@ export async function search(
     if (series.length > 0) {
       searchResults.push(...series);
       logger.info(`📺 TV Series:`);
-      series.map(r => logger.info(`  - ${r.id}`));
+      series.map(r => logger.info(`  - ${r.persisted ? '🗄️' : ''} ${r.id} (${r.frontmatter.external_ids?.join(', ')})`));
     }
   }
 

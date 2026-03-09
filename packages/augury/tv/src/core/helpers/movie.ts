@@ -87,9 +87,17 @@ export async function searchMoviesMetadata(
   const results: TVAdapterMovieNote[] = [];
 
   for (const result of searchResponse.results) {
+    const notes = await context.storage.getStaticNotes();
+    const inVault = notes.find(n => n.frontmatter.external_ids?.some(id => id === `tmdb:${result.id}`));
     const movie = await getMovieMetadataByTmdbId(result.id, options, context, config, services, wmIndex);
 
-    if (movie) {
+    if (inVault) {
+      // merge movie data
+      if (movie) {
+        inVault.frontmatter = Object.assign({}, movie?.frontmatter, inVault.frontmatter);
+      }
+      results.push(inVault as TVAdapterMovieNote);
+    } else if (movie) {
       results.push(movie);
     }
   }
@@ -143,13 +151,17 @@ export async function reconcileMovie(
   services: TVServices,
   wmIndex: WatchModeIdIndex,
 ): Promise<TVAdapterMovieNote|undefined> {
+  const tmdbIdStr = note.frontmatter.external_ids?.find(id => id.startsWith('tmdb:'))?.replace('tmdb:', '');
+  const tmdbId = tmdbIdStr ? Number.parseInt(tmdbIdStr) : undefined;
   const title = note.frontmatter.title ?? note.name;
 
-  if (!title) {
-    throw new Error('Title is required');
+  if (!tmdbId && !title) {
+    throw new Error('TMDBID or Title is required');
   }
 
-  const enrichedNote = await getMovieMetadataByTitle(title, { streamingSources: true }, context, config, services, wmIndex);
+  const enrichedNote = tmdbId ?
+    await getMovieMetadataByTmdbId(tmdbId, { streamingSources: true }, context, config, services, wmIndex) :
+    await getMovieMetadataByTitle(title, { streamingSources: true }, context, config, services, wmIndex);
 
   context.logger.debug(`Got movie metadata for "${title}": ${enrichedNote?.frontmatter.external_ids?.join(', ')}`);
 

@@ -66,7 +66,17 @@ export class Storage<T = Record<string, unknown>> implements IStorage<WithFeeds<
 
   async addStaticNote(note: Note<WithFeeds<T>>): Promise<void> {
     const id = this.getStaticNoteId(note);
+    const existingNote = await this.notes.get(id).catch(() => undefined);
 
+    if (existingNote) {
+      await this.cave.notes.update(id, note.content, {
+        ...existingNote.frontmatter,
+        ...note.frontmatter,
+        last_synced: new Date().toISOString(),
+      });
+
+      return;
+    }
     await this.cave.notes.create(id, note.content, {
       ...note.frontmatter,
       last_synced: new Date().toISOString(),
